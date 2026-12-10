@@ -668,7 +668,6 @@ export const uiPl = {
   'rank.5': 'Marszałek',
 
   // menu
-  'menu.lbl': 'Kancelaria',
   'menu.saved': 'Zapisano na serwerze.',
   'menu.save': 'Zapisz',
   'menu.invite': 'Zaproś gracza',
@@ -677,7 +676,10 @@ export const uiPl = {
   'menu.leaveMulti': 'Opuścić partię? Twoje państwo przejmie komputer, a partia zapisze się w profilu jako opuszczona.',
   'menu.leaveSolo': 'Opuścić i zakończyć tę partię? Zapisze się w profilu jako opuszczona.',
   'menu.left': 'Opuściłeś partię.',
-  'menu.logout': 'Wyloguj ({nick})',
+  'menu.game': 'Ta partia',
+  'menu.account': 'Konto: {nick}',
+  'menu.inviteShort': 'Zaproś',
+  'menu.logoutShort': 'Wyloguj',
   'menu.keys': 'Klawisze: 1–4 zakładki, Ctrl+Enter koniec tury.',
   'menu.aria': 'Menu',
   'menu.title': 'Kancelaria: zapis, zasady, menu',
