@@ -4,7 +4,7 @@
 import type { Lang } from '../i18n';
 
 /** Who made this web version. Lines are shown only when filled in. */
-export const PORT_AUTHOR = { name: '', url: '' };
+export const PORT_AUTHOR = { name: 'Damian Opiola', url: 'https://opiola.dev' };
 export const SOURCE_URL = '';
 
 const ext = (href: string, text = href) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${text}</a>`;
@@ -12,7 +12,7 @@ const ext = (href: string, text = href) => `<a href="${href}" target="_blank" re
 export function aboutHtml(lang: Lang): string {
   const en = lang === 'en';
   const me = PORT_AUTHOR.name
-    ? `<p>${en ? 'Browser version' : 'Wersja przeglądarkowa'}: ${PORT_AUTHOR.url ? ext(PORT_AUTHOR.url, PORT_AUTHOR.name) : PORT_AUTHOR.name}${SOURCE_URL ? ` · ${ext(SOURCE_URL, en ? 'source code' : 'kod źródłowy')}` : ''}</p>`
+    ? `<p>${en ? 'Browser version' : 'Wersja przeglądarkowa'}: ${PORT_AUTHOR.name}${PORT_AUTHOR.url ? ` · ${ext(PORT_AUTHOR.url, PORT_AUTHOR.url.replace(/^https?:\/\//, ''))}` : ''}${SOURCE_URL ? ` · ${ext(SOURCE_URL, en ? 'source code' : 'kod źródłowy')}` : ''}</p>`
     : SOURCE_URL ? `<p>${ext(SOURCE_URL, en ? 'Source code' : 'Kod źródłowy')}</p>` : '';
   if (en) return `
 <div class="help about">

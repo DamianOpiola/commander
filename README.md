@@ -91,6 +91,10 @@ Download it for Windows: <https://soub.itch.io/general-46>.
 
 This browser version is published with the permission of the author of General 4.6. Thank you!
 
+## Author
+
+Damian Opiola: <https://opiola.dev>
+
 ## License
 
 The code of this repository is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE):
