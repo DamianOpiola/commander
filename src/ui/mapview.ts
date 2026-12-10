@@ -1,5 +1,6 @@
 // Map rendering on a canvas (km² cells drawn with smoothed, hand-drawn borders) – "operations map" look (UI_PLAN C.13, D.2).
 import type { Game } from '../engine';
+import { t as tr, properName } from '../i18n';
 
 export interface MapView { canvas: HTMLCanvasElement; wrap: HTMLElement; draw(sel?: number): void; setThreat(ids: Set<number>): void; }
 
@@ -290,7 +291,7 @@ export function makeMap(game: Game, opts: MapOpts): MapView {
       let best = cells[0], bd = 1e9;
       for (const p of cells) { const d = (p % w - mx) ** 2 + (Math.floor(p / w) - my) ** 2; if (d < bd) { bd = d; best = p; } }
       const tx = (best % w + 0.5) * scale, ty = (Math.floor(best / w) + 0.5) * scale;
-      const label = c.name.toUpperCase();
+      const label = properName(c.name).toUpperCase();
       const tw = ctx.measureText(label).width;
       const star = i === me;
       const sr = fs * 0.5, gap = fs * 0.3;
@@ -342,12 +343,12 @@ export function makeMap(game: Game, opts: MapOpts): MapView {
       const o = cellAt(ev);
       if (!o) { tip.hidden = true; return; }
       const c = st.countries[o];
-      if (!visibleSet().has(o)) { tip.textContent = 'NIEZNANE ZIEMIE · POZA ZASIĘGIEM WYWIADU'; tip.hidden = false; return; }
-      const parts = [c.name.toUpperCase()];
-      if (o === me) parts.push('TY');
+      if (!visibleSet().has(o)) { tip.textContent = tr('mapv.unknown'); tip.hidden = false; return; }
+      const parts = [properName(c.name).toUpperCase()];
+      if (o === me) parts.push(tr('mapv.you'));
       parts.push(`${fmtInt(c.territory)} km²`);
-      if (o !== me && me) parts.push(`nastawienie ${c.attitude[me] ?? 100}`);
-      if (threat.has(o) && o !== me) parts.push('ZAGROŻENIE');
+      if (o !== me && me) parts.push(tr('mapv.attitude', { a: c.attitude[me] ?? 100 }));
+      if (threat.has(o) && o !== me) parts.push(tr('mapv.threat'));
       tip.textContent = parts.join(' · ');
       tip.hidden = false;
     });
@@ -367,10 +368,10 @@ export function makeMap(game: Game, opts: MapOpts): MapView {
       k.append(sw, document.createTextNode(txt));
       return k;
     };
-    lg.append(key('#fff', 'TY / ZAZNACZONE', 'k-sel'),
-      key('repeating-linear-gradient(45deg,#8a8a7a 0 2px,#3a3f36 2px 4px)', 'ZMIANA WŁAŚCICIELA', 'k-changed'));
-    if (!opts.showAll) lg.append(key('repeating-linear-gradient(135deg,#3a4538 0 1px,#1a1f1a 1px 4px)', 'POZA ZASIĘGIEM WYWIADU', 'k-fog'));
-    if (threat.size > 0) lg.append(key('#ff3b2f', 'ZAGROŻENIE', 'k-threat'));
+    lg.append(key('#fff', tr('mapv.legSel'), 'k-sel'),
+      key('repeating-linear-gradient(45deg,#8a8a7a 0 2px,#3a3f36 2px 4px)', tr('mapv.legChanged'), 'k-changed'));
+    if (!opts.showAll) lg.append(key('repeating-linear-gradient(135deg,#3a4538 0 1px,#1a1f1a 1px 4px)', tr('mapv.legFog'), 'k-fog'));
+    if (threat.size > 0) lg.append(key('#ff3b2f', tr('mapv.threat'), 'k-threat'));
     if (legendEl) legendEl.replaceWith(lg); else wrap.append(lg);
     legendEl = lg;
   }

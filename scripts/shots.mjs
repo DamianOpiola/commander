@@ -3,7 +3,7 @@ import { chromium, devices } from 'playwright';
 const url = process.argv[2] || 'http://127.0.0.1:8090/';
 const browser = await chromium.launch();
 for (const [label, opts] of [['desktop', { viewport: { width: 1280, height: 900 } }], ['phone', devices['Pixel 7']]]) {
-  const ctx = await browser.newContext({ ...opts, serviceWorkers: 'block' });
+  const ctx = await browser.newContext({ ...opts, serviceWorkers: 'block', locale: 'pl-PL' });
   const page = await ctx.newPage();
   page.on('dialog', (d) => d.accept());
   await page.goto(url); await page.evaluate(() => localStorage.clear()); await page.reload();

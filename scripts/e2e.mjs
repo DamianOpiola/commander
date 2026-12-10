@@ -8,7 +8,7 @@ const browser = await chromium.launch();
 let failures = 0;
 
 async function run(label, ctxOpts) {
-  const ctx = await browser.newContext({ ...ctxOpts, serviceWorkers: 'block' });
+  const ctx = await browser.newContext({ ...ctxOpts, serviceWorkers: 'block', locale: 'pl-PL' });
   const page = await ctx.newPage();
   const errors = [];
   page.on('console', (m) => { if ((m.type() === 'error' || m.type() === 'warning') && !/Service Worker registration blocked|status of 401/.test(m.text())) errors.push(`${m.type()}: ${m.text()}`); });

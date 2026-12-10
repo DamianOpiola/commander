@@ -614,7 +614,6 @@ section.report.fresh { animation: reportin .5s ease-out both; }
 .landsum.good { color: var(--good); } .landsum.bad { color: var(--bad); } .landsum.muted { color: var(--ink-2); }
 .landsum .muted { font-weight: 400; }
 
-textarea.export { width: 100%; min-height: 220px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .74rem; line-height: 1.35; background: var(--bg); color: var(--ink); border: 1px solid var(--line-2); padding: 8px; resize: vertical; white-space: pre; overflow: auto; }
 
 /* ---------- konto, lobby, profil ---------- */
 .auth { max-width: 460px; width: 100%; }
