@@ -1,13 +1,13 @@
 #!/bin/bash
 # Jednorazowa instalacja Commandera na VPS (Ubuntu 24.04+). Uruchom: sudo bash install-vps.sh
-# Przeczytaj przed uruchomieniem. Skrypt można uruchomić ponownie, nie nadpisuje istniejących ustawień.
+# Read before running. Safe to run again: existing settings are not overwritten.
 #
 # Co robi:
 #  - instaluje Node.js (>= 22.13), Caddy, rsync, sqlite3
-#  - zakłada użytkowników: commander (uruchamia grę, bez logowania) i deploy (wgrywa nowe wersje przez SSH)
-#  - deploy może bez hasła tylko: zrestartować grę i zarządzać zaproszeniami (nic więcej z sudo)
-#  - konfiguruje Caddy (HTTPS) dla DOMAIN, usługę systemd, kopie zapasowe bazy
-#  - w zaporze otwiera tylko 80/tcp, 443/tcp, 443/udp; Tailscale, SSH i reszta reguł bez zmian
+#  - creates users: commander (runs the game, no login) and deploy (uploads new versions over SSH)
+#  - deploy may only restart the game and manage invitations without a password (nothing else via sudo)
+#  - configures Caddy (HTTPS) for DOMAIN, the systemd unit and database backups
+#  - opens only 80/tcp, 443/tcp and 443/udp in the firewall; Tailscale, SSH and other rules are left unchanged
 set -euo pipefail
 
 DOMAIN="commander.opiola.dev"
@@ -62,7 +62,7 @@ install -m 755 "$HERE/commander-invite" /usr/local/bin/commander-invite
 systemctl daemon-reload
 systemctl enable commander >/dev/null
 cat > /etc/sudoers.d/commander-deploy <<'EOF'
-# deploy: tylko restart gry, sprawdzenie stanu i zaproszenia – nic więcej
+# deploy: restart, status check and invitations only
 deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart commander, /usr/bin/systemctl is-active commander, /usr/local/bin/commander-invite *
 EOF
 chmod 440 /etc/sudoers.d/commander-deploy

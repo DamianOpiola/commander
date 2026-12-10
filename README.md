@@ -17,12 +17,14 @@ Commander is a fan-made browser version of the Windows game **“General” (Gen
 - Procedurally generated maps from 5 to 80 countries; yearly reports with battle logs; end-of-game summary
 - Accounts with a profile and statistics; games are stored on the server and can be continued on any device
 - Installable as a PWA; layouts for phone, tablet and desktop
+- Polish and English, chosen from the browser's language or switched in the game
 
 ## Architecture
 
 ```
 src/engine/   game rules – pure TypeScript, no DOM, deterministic (seeded RNG)
 src/ui/       browser client – plain DOM, no UI framework
+src/i18n/     translations – typed Polish/English dictionaries shared by client and server
 server/       HTTP API + static files – Node 22, built-in node:sqlite
 tests/        Vitest: formulas, map generation, long simulations
 deploy/       Caddy, systemd unit, VPS installer, deploy script
@@ -88,6 +90,10 @@ Website of the original game: <http://akasoft.genliga.ru/>.
 Download it for Windows: <https://soub.itch.io/general-46>.
 
 This browser version is published with the permission of the author of General 4.6. Thank you!
+
+## Author
+
+Damian Opiola: <https://opiola.dev>
 
 ## License
 

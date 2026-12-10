@@ -6,6 +6,7 @@ import { COEF, ORDERS } from './dimdata';
 import { MapEngine } from './map';
 import { BattleReport, BattleRound, Country, GameState, General, Message, SCI_MIL } from './types';
 import { generalOrder, NITWIT } from './generals';
+import { mkMsg } from './msg';
 
 export const MAX_ROUNDS = 20;
 
@@ -170,7 +171,7 @@ function skillGain(ctx: Ctx, g: General, rounds: number) {
   const gain = trunc(g.wit * rounds / 7);
   if (gain > 0 && g.skill < 1000) {
     g.skill = Math.min(1000, g.skill + gain);
-    ctx.out.push({ country: g.owner, text: `Dowódca ${g.name} zyskał ${gain} pkt umiejętności w bitwie.`, kind: 'good' });
+    ctx.out.push(mkMsg(g.owner, 'msg.cmdSkill', { name: g.name, n: gain }, 'good'));
   }
 }
 
@@ -191,7 +192,7 @@ function takeLand(ctx: Ctx, winner: Country, loser: Country, g: General, soldier
   loser.territory = ctx.map.area[loser.id];
   winner.captured += got;
   // attitude penalty of the loser towards the winner
-  winner.attitude[loser.id] = Math.max(0, winner.attitude[loser.id] - 5);    // zwycięzca -5
+  winner.attitude[loser.id] = Math.max(0, winner.attitude[loser.id] - 5); // winner -5
   const r = dRound(a0 / (got + 1));
   const pen = r < 4 ? 100 : r <= 5 ? 35 : r <= 7 ? 20 : r <= 10 ? 7 : 1;
   loser.attitude[winner.id] = Math.max(0, loser.attitude[winner.id] - pen);
@@ -214,7 +215,7 @@ export function destroyCountry(ctx: { state: GameState; out: Message[] }, loser:
       else if (Math.abs(c.aiType - loser.aiType) === 2) c.attitude[winner.id] = Math.min(100, dRound(c.attitude[winner.id] * 1.05));
     }
   }
-  ctx.out.push({ country: 0, text: `Państwo ${loser.name} zostało zniszczone!`, kind: 'battle' });
+  ctx.out.push(mkMsg(0, 'msg.destroyed', { name: loser.name }, 'battle'));
 }
 
 /** Counter (border) battle between two attack armies. Returns the winner side or null on draw. */
@@ -263,12 +264,12 @@ function attackDefence(ctx: Ctx, g: General): void {
   if (pool <= 0) {
     const got = takeLand(ctx, A, B, g, g.army);
     report(ctx, {
-      attacker: A.id, defender: B.id, attGeneral: g.name, defGeneral: '—', attSkill: g.skill, defSkill: 0,
+      attacker: A.id, defender: B.id, attGeneral: g.name, defGeneral: '-', attSkill: g.skill, defSkill: 0,
       attMil: milLevel(A), defMil: milLevel(B), result: 1, attBefore: g.army, attAfter: g.army, defBefore: 0, defAfter: 0,
       rounds: 0, land: got, destroyed: !B.alive,
     });
-    ctx.out.push({ country: A.id, text: got > 0 ? `${A.name} zajmuje bez walki ${got} km² państwa ${B.name}.`
-      : `${A.name} wkracza bez walki do państwa ${B.name}, ale za mała armia (${g.army}) nie zajmuje ziemi.`, kind: 'battle' });
+    ctx.out.push(got > 0 ? mkMsg(A.id, 'msg.landNoFight', { a: A.name, b: B.name, km: got }, 'battle')
+      : mkMsg(A.id, 'msg.enterNoLand', { a: A.name, b: B.name, army: g.army }, 'battle'));
     return;
   }
   let dg = defenceGeneral(state, B.id);
@@ -311,7 +312,7 @@ export function conflictPhase(state: GameState, map: MapEngine, attackers: Gener
     if (!A.alive) continue;
     if (!B || !B.alive || !map.neighbours(A.id, B.id) || g.army <= 0) {
       if (B && B.alive && !map.neighbours(A.id, B.id))
-        out.push({ country: A.id, text: `Z powodu zmiany granic dowódca ${g.name} nie mógł zaatakować i odpoczywa.`, kind: 'info' });
+        out.push(mkMsg(A.id, 'msg.cmdBorderChange', { name: g.name }));
       g.order = 'rest'; g.target = 0; g.army = 0;
       continue;
     }

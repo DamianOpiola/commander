@@ -1,10 +1,13 @@
 // Development charts (end-of-game summary): one line per country over the years, own country drawn
 // thickest and on top. Canvas, crisp on HiDPI, resizes with its box, hover shows the values of a year.
+import { t } from '../i18n';
+
 export interface Series { id: number; name: string; color: string; values: (number | null)[]; me?: boolean; dead?: number }
 
 export interface ChartView { el: HTMLElement; set(series: Series[], years: number[], unit: string): void }
 
-const fmt = (n: number) => Math.round(n).toLocaleString('pl-PL');
+const fmt = (n: number) => Math.round(n).toLocaleString(t('fmt.locale'));
+const dec2 = (n: number) => n.toLocaleString(t('fmt.locale'), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 function niceStep(range: number, ticks: number) {
   const raw = range / Math.max(1, ticks);
   const p = 10 ** Math.floor(Math.log10(raw || 1));
@@ -56,7 +59,7 @@ export function makeChart(): ChartView {
     for (let v = 0; v <= top + 1e-9; v += step) {
       const y = Math.round(Y(v)) + 0.5;
       ctx.beginPath(); ctx.moveTo(PAD.l, y); ctx.lineTo(w - PAD.r, y); ctx.stroke();
-      ctx.fillText(step < 1 ? v.toFixed(2).replace('.', ',') : fmt(v), PAD.l - 6, y);
+      ctx.fillText(step < 1 ? dec2(v) : fmt(v), PAD.l - 6, y);
     }
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
     const yStep = Math.max(1, Math.ceil(n / Math.max(2, Math.floor((w - PAD.l - PAD.r) / 44))));
@@ -91,7 +94,7 @@ export function makeChart(): ChartView {
       ctx.beginPath(); ctx.moveTo(x, PAD.t); ctx.lineTo(x, h - PAD.b); ctx.stroke(); ctx.setLineDash([]);
       for (const s of order) { const v = s.values[hoverIdx]; if (v == null) continue; ctx.fillStyle = s.color; ctx.beginPath(); ctx.arc(X(hoverIdx), Y(v), s.me ? 4 : 2.5, 0, Math.PI * 2); ctx.fill(); }
     }
-    canvas.setAttribute('aria-label', `Wykres ${unit}: ${series.length} państw, lata ${years[0] ?? ''}–${years[n - 1] ?? ''}`);
+    canvas.setAttribute('aria-label', t('chart.aria', { unit, n: series.length, from: years[0] ?? '', to: years[n - 1] ?? '' }));
     return { X, n, w };
   }
   function showTip(ev: PointerEvent) {
@@ -103,12 +106,12 @@ export function makeChart(): ChartView {
     draw();
     const rows = series.map((s) => ({ s, v: s.values[hoverIdx] })).filter((x) => x.v != null).sort((a, b) => (b.v as number) - (a.v as number)).slice(0, 8);
     tip.innerHTML = '';
-    const head = document.createElement('b'); head.textContent = `Rok ${years[hoverIdx]}`; tip.append(head);
+    const head = document.createElement('b'); head.textContent = t('chart.year', { y: years[hoverIdx] }); tip.append(head);
     for (const { s, v } of rows) {
       const d = document.createElement('div');
       const sw = document.createElement('i'); sw.style.background = s.color;
       const nm = document.createElement('span'); nm.textContent = s.name; if (s.me) nm.style.fontWeight = '700';
-      const val = document.createElement('span'); val.className = 'v'; val.textContent = `${(v as number) < 10 && !Number.isInteger(v) ? (v as number).toFixed(2).replace('.', ',') : fmt(v as number)} ${unit}`;
+      const val = document.createElement('span'); val.className = 'v'; val.textContent = `${(v as number) < 10 && !Number.isInteger(v) ? dec2(v as number) : fmt(v as number)} ${unit}`;
       d.append(sw, nm, val); tip.append(d);
     }
     tip.hidden = false;

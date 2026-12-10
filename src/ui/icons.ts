@@ -1,5 +1,5 @@
-// Linear "staff / stencil" icon set (UI_PLAN.md A.5).
-// Every icon is pure data (tag + attributes) – no innerHTML, so there is no XSS surface.
+// Linear "staff / stencil" icon set.
+// Every icon is pure data (tag + attributes) with no innerHTML, so there is no XSS surface.
 // Style: viewBox 0 0 24 24, stroke currentColor 1.75, square caps, miter joins.
 
 export type IconName = 'home' | 'eco' | 'sci' | 'army' | 'world' | 'go' | 'money' | 'grain' | 'pop' | 'land' | 'sow' | 'sell'
@@ -39,7 +39,7 @@ const SHAPES: Record<IconName, Shape[]> = {
   world: [P('M3 6 L9 4 L15 6 L21 4 V18 L15 20 L9 18 L3 20 Z M9 4 V18 M15 6 V20')],
   // forward march arrow in a frame
   go: [P('M3 4 H21 V20 H3 Z M7 12 H16 M12.5 8 L16.5 12 L12.5 16')],
-  // coin with "Z" mark (złoty)
+  // coin with a "Z" mark
   money: [C(12, 12, 9), P('M9 8.5 H15 L9 15.5 H15 M8.5 12 H15.5')],
   // ear of grain
   grain: [P('M12 22 V7 M12 3 V5'

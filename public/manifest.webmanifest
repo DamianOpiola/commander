@@ -1,8 +1,8 @@
 {
-  "name": "Commander – strategia turowa",
+  "name": "Commander",
   "short_name": "Commander",
-  "description": "Turowa strategia o gospodarce, nauce i wojnie.",
-  "lang": "pl",
+  "description": "A turn-based strategy game of economy, science and war.",
+  "lang": "en",
   "start_url": "./?continue",
   "scope": "./",
   "display": "standalone",

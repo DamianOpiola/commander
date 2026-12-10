@@ -2,13 +2,16 @@
 // All game data lives here (SQLite), the browser only shows it. Bundled by esbuild into dist-server/.
 // Run: node server.mjs [port] [host]
 // Invitations (sign-up codes): node server.mjs invite new ["note"] [days] | invite list | invite revoke <id>
+// Games (admin, for engine work): node server.mjs games            list games (id, status, year, countries, owner, players)
+//                                 node server.mjs export <gameId> [--json]  analysis table of all countries, or the full state as JSON
 // Environment:
 //   COMMANDER_DB            sqlite file (default ./data/commander.db)
-//   COMMANDER_REGISTRATION  open (default) | invite – new accounts only with a one-time invitation code
+//   COMMANDER_REGISTRATION  open (default) | invite: new accounts only with a one-time invitation code
 //   COMMANDER_TRUST_PROXY   1 = behind a reverse proxy (Caddy): client IP from X-Forwarded-For
 //   COMMANDER_COOKIE_SECURE 1 = session cookie only over HTTPS
 //   COMMANDER_NOINDEX       1 = ask search engines not to index the site (before the public launch)
-//   COMMANDER_PUBLIC_URL    e.g. https://commander.example.dev – used to print invitation links
+//   COMMANDER_DEBUG         1 = allow the test panel ("debug" command, single-player games only); off by default
+//   COMMANDER_PUBLIC_URL    e.g. https://commander.example.dev, used to print invitation links
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,6 +23,9 @@ import { endTurn } from '../src/engine/turn';
 import { applyCommand, snapshot, type Command } from '../src/engine/commands';
 import { population } from '../src/engine/economy';
 import type { GameSettings, GameState } from '../src/engine/types';
+import { analysisText } from '../src/engine/analysis';
+import { mkMsg } from '../src/engine/msg';
+import { t, asLang, type Lang, type Params } from '../src/i18n';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const appDir = path.resolve(here, '..');
@@ -31,6 +37,7 @@ const REGISTRATION: 'open' | 'invite' = process.env.COMMANDER_REGISTRATION === '
 const TRUST_PROXY = process.env.COMMANDER_TRUST_PROXY === '1';
 const COOKIE_SECURE = process.env.COMMANDER_COOKIE_SECURE === '1';
 const NOINDEX = process.env.COMMANDER_NOINDEX === '1';
+const DEBUG_ALLOWED = process.env.COMMANDER_DEBUG === '1';
 const PUBLIC_URL = (process.env.COMMANDER_PUBLIC_URL || '').replace(/\/+$/, '');
 fs.mkdirSync(path.dirname(dbFile), { recursive: true });
 
@@ -97,7 +104,7 @@ function limited(ip: string) {
 }
 
 // ------------------------------------------------------------------ sign-up codes (invitation-only registration)
-// The code itself is never stored – only its SHA-256. It is shown once, when created.
+// The code itself is never stored, only its SHA-256. It is shown once, when created.
 const codeHash = (code: string) => crypto.createHash('sha256').update(code).digest('hex');
 function createSignupCode(note: string, days: number) {
   const code = crypto.randomBytes(18).toString('base64url');
@@ -135,6 +142,27 @@ function inviteCli(args: string[]) {
 }
 if (process.argv[2] === 'invite') { inviteCli(process.argv.slice(3)); process.exit(0); }
 
+/** Admin: list of games, and the analysis export of one game (the web app has no such export). */
+function gamesCli() {
+  const rows = q(`SELECT g.id, g.status, g.meta, u.nick FROM games g LEFT JOIN users u ON u.id = g.owner ORDER BY g.id`).all() as any[];
+  if (!rows.length) console.log('Brak partii.');
+  for (const r of rows) {
+    let meta: any = {};
+    try { meta = JSON.parse(r.meta); } catch { /* damaged row */ }
+    const players = (q(`SELECT u.nick, p.country, p.left_at FROM players p JOIN users u ON u.id = p.user_id WHERE p.game_id = ? ORDER BY p.joined`).all(r.id) as any[])
+      .map((p) => `${p.nick} (${meta.countries?.[p.country]?.name ?? p.country}${p.left_at ? ', odszedł' : ''})`).join(', ');
+    console.log(`#${r.id}  ${r.status}  rok ${meta.year ?? '?'}  państw: ${meta.n ?? '?'}  właściciel: ${r.nick ?? '?'}  gracze: ${players || '–'}`);
+  }
+}
+function exportCli(args: string[]) {
+  const id = Math.trunc(Number(args.find((a) => !a.startsWith('--'))));
+  const row = Number.isFinite(id) ? q('SELECT state FROM games WHERE id = ?').get(id) as { state: string } | undefined : undefined;
+  if (!row) { console.error('Użycie: node server.mjs export <gameId> [--json]  (lista partii: node server.mjs games)'); process.exit(1); }
+  console.log(args.includes('--json') ? row.state : analysisText(JSON.parse(row.state) as GameState));
+}
+if (process.argv[2] === 'games') { gamesCli(); process.exit(0); }
+if (process.argv[2] === 'export') { exportCli(process.argv.slice(3)); process.exit(0); }
+
 /** Client address: behind a trusted reverse proxy the last X-Forwarded-For entry (added by the proxy itself). */
 function clientIp(req: http.IncomingMessage) {
   if (TRUST_PROXY) {
@@ -145,8 +173,21 @@ function clientIp(req: http.IncomingMessage) {
 }
 
 // ------------------------------------------------------------------ http helpers
-class HttpError extends Error { constructor(public code: number, msg: string) { super(msg); } }
-const fail = (code: number, msg: string): never => { throw new HttpError(code, msg); };
+/** An API error: an i18n key ("srv.*") + params, translated into the request language when the response is sent. */
+class HttpError extends Error { constructor(public code: number, public key: string, public params: Params = {}) { super(key); } }
+const fail = (code: number, key: string, params?: Params): never => { throw new HttpError(code, key, params); };
+/** Request language: header x-lang (sent by the app), else the best supported Accept-Language entry, else English. */
+function requestLang(req: http.IncomingMessage): Lang {
+  const x = asLang(req.headers['x-lang']);
+  if (x) return x;
+  const accepted = String(req.headers['accept-language'] || '').split(',').map((part, i) => {
+    const [tag, ...opts] = part.trim().split(';');
+    const qv = opts.map((o) => /^\s*q=([0-9.]+)\s*$/.exec(o)).find(Boolean);
+    return { tag: tag.trim(), q: qv ? Number(qv[1]) : 1, i };
+  }).filter((e) => e.tag && e.q > 0).sort((a, b) => b.q - a.q || a.i - b.i);
+  for (const e of accepted) { const l = asLang(e.tag); if (l) return l; }
+  return 'en';
+}
 function send(res: http.ServerResponse, code: number, body: unknown) {
   const s = JSON.stringify(body);
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
@@ -155,8 +196,8 @@ function send(res: http.ServerResponse, code: number, body: unknown) {
 function readJson(req: http.IncomingMessage, limit = 2_000_000): Promise<any> {
   return new Promise((resolve, reject) => {
     let size = 0; const chunks: Buffer[] = [];
-    req.on('data', (c: Buffer) => { size += c.length; if (size > limit) { reject(new HttpError(413, 'Za duże zapytanie.')); req.destroy(); } else chunks.push(c); });
-    req.on('end', () => { if (!chunks.length) return resolve({}); try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'))); } catch { reject(new HttpError(400, 'Nieprawidłowy JSON.')); } });
+    req.on('data', (c: Buffer) => { size += c.length; if (size > limit) { reject(new HttpError(413, 'srv.tooLarge')); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => { if (!chunks.length) return resolve({}); try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'))); } catch { reject(new HttpError(400, 'srv.badJson')); } });
     req.on('error', reject);
   });
 }
@@ -229,7 +270,7 @@ function maybeProcess(gid: number) {
 }
 function requirePlayer(gid: number, uid: number) {
   const p = q('SELECT * FROM players WHERE game_id = ? AND user_id = ? AND left_at IS NULL').get(gid, uid) as unknown as PlayerRow | undefined;
-  if (!p) fail(404, 'Nie bierzesz udziału w tej partii.');
+  if (!p) fail(404, 'srv.notInGame');
   return p!;
 }
 function cleanSettings(s: any): GameSettings {
@@ -245,7 +286,7 @@ function cleanSettings(s: any): GameSettings {
 // ------------------------------------------------------------------ profile / statistics
 function profile(uid: number) {
   const u = q('SELECT id, nick, created FROM users WHERE id = ?').get(uid) as any;
-  if (!u) fail(404, 'Nie ma takiego gracza.');
+  if (!u) fail(404, 'srv.noPlayer');
   const res = q('SELECT * FROM results WHERE user_id = ? ORDER BY finished DESC').all(uid) as any[];
   const agg = q(`SELECT COUNT(*) AS games, COALESCE(SUM(battles_won),0) AS bw, COALESCE(SUM(battles_lost),0) AS bl, COALESCE(SUM(land_won),0) AS lw,
     COALESCE(SUM(land_lost),0) AS ll FROM players WHERE user_id = ?`).get(uid) as any;
@@ -269,28 +310,28 @@ function profile(uid: number) {
 }
 
 // ------------------------------------------------------------------ API
-type Ctx = { req: http.IncomingMessage; res: http.ServerResponse; user: { id: number; nick: string } | null; body: any; parts: string[]; ip: string };
-const need = (c: Ctx) => c.user ?? fail(401, 'Zaloguj się.');
+type Ctx = { req: http.IncomingMessage; res: http.ServerResponse; user: { id: number; nick: string } | null; body: any; parts: string[]; ip: string; lang: Lang };
+const need = (c: Ctx) => c.user ?? fail(401, 'srv.login');
 
 async function api(c: Ctx): Promise<unknown> {
   const { req, parts } = c;
   const M = req.method, [, , a, b, d] = parts;   // '', 'api', a, b, d
   // --- accounts
-  if (a === 'config' && M === 'GET') return { registration: REGISTRATION };
+  if (a === 'config' && M === 'GET') return { registration: REGISTRATION, debug: DEBUG_ALLOWED };
   if (a === 'register' && M === 'POST') {
-    if (limited(c.ip)) fail(429, 'Za dużo prób – odczekaj minutę.');
+    if (limited(c.ip)) fail(429, 'srv.rateLimit');
     const nick = String(c.body.nick ?? '').trim(), pass = String(c.body.password ?? '');
     const invite = REGISTRATION === 'invite' ? findSignupCode(String(c.body.code ?? '').trim()) : null;
-    if (REGISTRATION === 'invite' && !invite) fail(403, 'Konta można na razie zakładać tylko z zaproszeniem. Ten kod jest nieprawidłowy, wykorzystany albo wygasł.');
-    if (!NICK_RE.test(nick)) fail(400, 'Nick: 3–20 znaków, litery, cyfry, _ lub -.');
-    if (pass.length < 6 || pass.length > 200) fail(400, 'Hasło musi mieć co najmniej 6 znaków.');
-    if (q('SELECT 1 FROM users WHERE nick = ?').get(nick)) fail(409, 'Ten nick jest już zajęty.');
+    if (REGISTRATION === 'invite' && !invite) fail(403, 'srv.inviteOnly');
+    if (!NICK_RE.test(nick)) fail(400, 'srv.badNick');
+    if (pass.length < 6 || pass.length > 200) fail(400, 'srv.shortPass');
+    if (q('SELECT 1 FROM users WHERE nick = ?').get(nick)) fail(409, 'srv.nickTaken');
     let uid = 0;
     db.exec('BEGIN IMMEDIATE');
     try {
       uid = Number(q('INSERT INTO users (nick, pass, created, prefs) VALUES (?, ?, ?, ?)').run(nick, hashPass(pass), now(), '{}').lastInsertRowid);
       if (invite && !q('UPDATE signup_codes SET used_by = ?, used_at = ? WHERE id = ? AND used_at IS NULL').run(uid, now(), invite.id).changes) {
-        fail(403, 'To zaproszenie zostało właśnie wykorzystane.');
+        fail(403, 'srv.codeUsed');
       }
       db.exec('COMMIT');
     } catch (e) { db.exec('ROLLBACK'); throw e; }
@@ -298,9 +339,9 @@ async function api(c: Ctx): Promise<unknown> {
     return { nick };
   }
   if (a === 'login' && M === 'POST') {
-    if (limited(c.ip)) fail(429, 'Za dużo prób – odczekaj minutę.');
+    if (limited(c.ip)) fail(429, 'srv.rateLimit');
     const u = q('SELECT id, nick, pass FROM users WHERE nick = ?').get(String(c.body.nick ?? '').trim()) as any;
-    if (!u || !checkPass(String(c.body.password ?? ''), u.pass)) fail(401, 'Zły nick albo hasło.');
+    if (!u || !checkPass(String(c.body.password ?? ''), u.pass)) fail(401, 'srv.badLogin');
     newSession(c.res, u.id);
     return { nick: u.nick };
   }
@@ -324,7 +365,7 @@ async function api(c: Ctx): Promise<unknown> {
     need(c);
     if (!b) return profile(c.user!.id);
     const u = q('SELECT id FROM users WHERE nick = ?').get(decodeURIComponent(b)) as any;
-    if (!u) fail(404, 'Nie ma takiego gracza.');
+    if (!u) fail(404, 'srv.noPlayer');
     return profile(u.id);
   }
   // --- invitations
@@ -339,27 +380,27 @@ async function api(c: Ctx): Promise<unknown> {
       });
     }
     const inv = q(`SELECT * FROM invites WHERE id = ? AND to_user = ?`).get(Number(b), u.id) as any;
-    if (!inv) fail(404, 'Nie ma takiego zaproszenia.');
-    if (inv.status !== 'pending') fail(409, 'Zaproszenie jest już nieaktualne.');
+    if (!inv) fail(404, 'srv.noInvite');
+    if (inv.status !== 'pending') fail(409, 'srv.inviteStale');
     const g = getGame(inv.game_id);
-    if (!g || g.status !== 'running') fail(409, 'Ta partia już się zakończyła.');
+    if (!g || g.status !== 'running') fail(409, 'srv.gameEnded');
     if (!d && M === 'GET') return { id: inv.id, game: g!.id, from: nickOf(inv.from_user), state: JSON.parse(g!.state) };
     if (d === 'decline' && M === 'POST') { q(`UPDATE invites SET status = 'declined' WHERE id = ?`).run(inv.id); return { ok: true }; }
     if (d === 'accept' && M === 'POST') {
       const st = JSON.parse(g!.state) as GameState;
       const cid = Math.trunc(Number(c.body.country));
       const ctry = st.countries[cid];
-      if (!ctry || !ctry.alive || ctry.human) fail(400, 'To państwo nie jest wolne – wybierz kraj sterowany przez komputer.');
-      if (q('SELECT 1 FROM players WHERE game_id = ? AND user_id = ? AND left_at IS NULL').get(g!.id, u.id)) fail(409, 'Już grasz w tej partii.');
+      if (!ctry || !ctry.alive || ctry.human) fail(400, 'srv.countryTaken');
+      if (q('SELECT 1 FROM players WHERE game_id = ? AND user_id = ? AND left_at IS NULL').get(g!.id, u.id)) fail(409, 'srv.alreadyPlaying');
       ctry.human = true;
-      st.messages.push({ country: cid, text: `Witaj, ${u.nick}! Obejmujesz dowództwo: ${ctry.name}. Zacznij od zasiewu i naukowców.`, kind: 'info' });
+      st.messages.push(mkMsg(cid, 'msg.welcome', { nick: u.nick, country: ctry.name }));
       q('DELETE FROM players WHERE game_id = ? AND user_id = ?').run(g!.id, u.id);
       q('INSERT INTO players (game_id, user_id, country, ready, joined) VALUES (?, ?, ?, 0, ?)').run(g!.id, u.id, cid, now());
       q(`UPDATE invites SET status = 'accepted' WHERE game_id = ? AND to_user = ? AND status = 'pending'`).run(g!.id, u.id);
       saveGame(g!.id, st, true);
       return { game: g!.id };
     }
-    fail(404, 'Nieznana operacja.');
+    fail(404, 'srv.unknownOp');
   }
   // --- games
   if (a === 'games') {
@@ -381,9 +422,9 @@ async function api(c: Ctx): Promise<unknown> {
       const seed = Math.trunc(Number(c.body.seed)) >>> 0;
       const cid = Math.trunc(Number(c.body.country));
       const st = createGame({ ...s, humanCountry: cid }, seed);
-      if (!st.settings.humanCountry) fail(400, 'Wybierz państwo.');
+      if (!st.settings.humanCountry) fail(400, 'srv.pickCountry');
       beginHumanTurn(st);
-      st.messages = [{ country: cid, text: `Witaj, ${u.nick}! Obejmujesz dowództwo: ${st.countries[cid].name}. Zacznij od zasiewu i naukowców.`, kind: 'info' }];
+      st.messages = [mkMsg(cid, 'msg.welcome', { nick: u.nick, country: st.countries[cid].name })];
       const r = q('INSERT INTO games (owner, created, updated, status, rev, meta, state) VALUES (?, ?, ?, ?, 1, ?, ?)')
         .run(u.id, now(), now(), 'running', JSON.stringify(metaOf(st)), JSON.stringify(st));
       const gid = Number(r.lastInsertRowid);
@@ -391,7 +432,7 @@ async function api(c: Ctx): Promise<unknown> {
       return { id: gid };
     }
     const gid = Number(b);
-    const g = getGame(gid) ?? fail(404, 'Nie ma takiej partii.');
+    const g = getGame(gid) ?? fail(404, 'srv.noGame');
     const p = requirePlayer(gid, u.id);
     if (!d && M === 'GET') {
       return { id: gid, rev: g.rev, status: g.status, country: p.country, ready: !!p.ready, owner: g.owner === u.id,
@@ -402,32 +443,35 @@ async function api(c: Ctx): Promise<unknown> {
       return { rev: g.rev, year: meta.year, over: meta.over, status: g.status, ready: !!p.ready, players: playersView(gid, null, meta, u.id) };
     }
     if (d === 'cmd' && M === 'POST') {
-      if (g.status !== 'running') fail(409, 'Partia jest zakończona.');
-      if (p.ready) fail(409, 'Czekasz na innych graczy – cofnij gotowość, żeby zmieniać rozkazy.');
+      if (g.status !== 'running') fail(409, 'srv.gameOver');
+      if (p.ready) fail(409, 'srv.waiting');
       const cmds = Array.isArray(c.body.cmds) ? c.body.cmds.slice(0, 500) as Command[] : [];
       const st = JSON.parse(g.state) as GameState;
       const humans = activePlayers(gid).length;
-      const results = cmds.map((cmd) => (cmd?.t === 'debug' && humans > 1 ? { ok: false, error: 'Panel testowy działa tylko w partii jednoosobowej.' } : applyCommand(st, p.country, cmd)));
+      // the test panel: only when enabled on this server (COMMANDER_DEBUG=1) and only in single-player games
+      const results = cmds.map((cmd) => (cmd?.t !== 'debug' ? applyCommand(st, p.country, cmd)
+        : !DEBUG_ALLOWED ? { ok: false, error: t('srv.debugOff', {}, c.lang) }
+        : humans > 1 ? { ok: false, error: t('srv.debugSingle', {}, c.lang) } : applyCommand(st, p.country, cmd)));
       saveGame(gid, st, false);
       return { results };
     }
     if (d === 'ready' && M === 'POST') {
-      if (g.status !== 'running') fail(409, 'Partia jest zakończona.');
+      if (g.status !== 'running') fail(409, 'srv.gameOver');
       const meta = JSON.parse(g.meta);
-      if (!meta.countries[p.country]?.alive) fail(409, 'Twoje państwo nie istnieje.');
+      if (!meta.countries[p.country]?.alive) fail(409, 'srv.noCountry');
       q('UPDATE players SET ready = ? WHERE game_id = ? AND user_id = ?').run(c.body.ready === false ? 0 : 1, gid, u.id);
       const processed = c.body.ready === false ? false : maybeProcess(gid);
       return { processed, rev: getGame(gid)!.rev };
     }
     if (d === 'invite' && M === 'POST') {
-      if (g.status !== 'running') fail(409, 'Partia jest zakończona.');
+      if (g.status !== 'running') fail(409, 'srv.gameOver');
       const to = q('SELECT id, nick FROM users WHERE nick = ?').get(String(c.body.nick ?? '').trim()) as any;
-      if (!to) fail(404, 'Nie ma gracza o takim nicku.');
-      if (to.id === u.id) fail(400, 'Nie możesz zaprosić samego siebie.');
-      if (q('SELECT 1 FROM players WHERE game_id = ? AND user_id = ? AND left_at IS NULL').get(gid, to.id)) fail(409, `${to.nick} już gra w tej partii.`);
-      if (q(`SELECT 1 FROM invites WHERE game_id = ? AND to_user = ? AND status = 'pending'`).get(gid, to.id)) fail(409, `${to.nick} ma już zaproszenie do tej partii.`);
+      if (!to) fail(404, 'srv.noNick');
+      if (to.id === u.id) fail(400, 'srv.inviteSelf');
+      if (q('SELECT 1 FROM players WHERE game_id = ? AND user_id = ? AND left_at IS NULL').get(gid, to.id)) fail(409, 'srv.inGame', { nick: to.nick });
+      if (q(`SELECT 1 FROM invites WHERE game_id = ? AND to_user = ? AND status = 'pending'`).get(gid, to.id)) fail(409, 'srv.hasInvite', { nick: to.nick });
       const st = JSON.parse(g.state) as GameState;
-      if (!st.countries.some((x) => x && x.alive && !x.human)) fail(409, 'Nie ma wolnego państwa – wszystkie są w rękach graczy.');
+      if (!st.countries.some((x) => x && x.alive && !x.human)) fail(409, 'srv.noFreeCountry');
       q(`INSERT INTO invites (game_id, from_user, to_user, created, status) VALUES (?, ?, ?, ?, 'pending')`).run(gid, u.id, to.id, now());
       return { ok: true, nick: to.nick };
     }
@@ -437,7 +481,7 @@ async function api(c: Ctx): Promise<unknown> {
       if (g.status === 'running' && c0.alive) {
         c0.human = false;   // the computer takes over
         recordResult(p, st, 'left', activePlayers(gid).length);
-        st.messages.push({ country: 0, text: `${u.nick} opuścił partię – państwo ${c0.name} przejmuje komputer.`, kind: 'info' });
+        st.messages.push(mkMsg(0, 'msg.playerLeft', { nick: u.nick, country: c0.name }));
       }
       q('UPDATE players SET left_at = ?, ready = 0 WHERE game_id = ? AND user_id = ?').run(now(), gid, u.id);
       saveGame(gid, st, true);
@@ -446,7 +490,7 @@ async function api(c: Ctx): Promise<unknown> {
       return { ok: true };
     }
   }
-  fail(404, 'Nieznany adres API.');
+  fail(404, 'srv.unknownApi');
 }
 
 // ------------------------------------------------------------------ static files
@@ -482,16 +526,17 @@ const server = http.createServer(async (req, res) => {
   let url: string;
   try { url = decodeURIComponent(new URL(req.url || '/', 'http://x').pathname); } catch { res.writeHead(400).end(); return; }
   if (!url.startsWith('/api/')) return serveStatic(req, res, url);
+  const lang = requestLang(req);
   try {
     // JSON-only POST bodies: a plain HTML form from another site cannot send this content type without a CORS preflight
-    if (req.method === 'POST' && !String(req.headers['content-type'] || '').startsWith('application/json')) fail(415, 'Wymagany JSON.');
+    if (req.method === 'POST' && !String(req.headers['content-type'] || '').startsWith('application/json')) fail(415, 'srv.needJson');
     const body = req.method === 'POST' ? await readJson(req) : {};
     const ip = clientIp(req);
-    const out = await api({ req, res, user: sessionUser(req), body, parts: url.split('/'), ip });
+    const out = await api({ req, res, user: sessionUser(req), body, parts: url.split('/'), ip, lang });
     send(res, 200, out);
   } catch (e) {
-    if (e instanceof HttpError) send(res, e.code, { error: e.message });
-    else { console.error(e); send(res, 500, { error: 'Błąd serwera.' }); }
+    if (e instanceof HttpError) send(res, e.code, { error: t(e.key, e.params, lang) });
+    else { console.error(e); send(res, 500, { error: t('srv.error', {}, lang) }); }
   }
 });
 server.listen(port, host, () => console.log(`Commander: http://${host}:${port}/ (db ${dbFile}, rejestracja: ${REGISTRATION}${TRUST_PROXY ? ', za proxy' : ''}${NOINDEX ? ', noindex' : ''})`));

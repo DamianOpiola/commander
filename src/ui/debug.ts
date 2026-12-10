@@ -3,18 +3,19 @@
 import type { Game } from '../engine';
 import type { Country, General, Science } from '../engine/types';
 import { dRound, f32 } from '../engine/numeric';
+import { t, has } from '../i18n';
 
 export const DEBUG = typeof location !== 'undefined' && new URLSearchParams(location.search).has('debug');
 
-const SCI_NAMES = ['Gęstość zaludnienia', 'Przyrost ludności', 'Rolnictwo', 'Finanse', 'Wojskowość', 'Potencjał naukowy'];
+const sciName = (i: number) => (has('sci.' + i) ? t('sci.' + i) : t('dbg.sciN', { i }));
 
 // Survive the caller's re-render (the panel is rebuilt after onApply).
 let keepOpen = false;
 let notes: string[] = [];
 
 /**
- * One discovery step – exact copy of the level-up branch of research_() in src/engine/economy.ts
- *, without consuming accumulated man-years (acc is left untouched).
+ * One discovery step: the level-up branch of research_() in src/engine/economy.ts,
+ * without consuming accumulated man-years (acc is left untouched).
  */
 function discover(sc: Science, sciCostStep: number): void {
   sc.level += 1;
@@ -29,7 +30,7 @@ function setScientists(c: Country, n: number): void {
   c.scientists = n;
   c.freeSci += delta;
   if (c.freeSci < 0) {
-    // not enough idle scientists – unassign workers, last science first
+    // not enough idle scientists: unassign workers, last science first
     let deficit = -c.freeSci;
     c.freeSci = 0;
     for (let s = c.sciences.length - 1; s >= 0 && deficit > 0; s--) {
@@ -77,7 +78,7 @@ export function debugPanel(game: Game, onApply: () => void): HTMLElement {
   const root = el('details', 'card debug');
   root.open = keepOpen;
   root.addEventListener('toggle', () => { keepOpen = root.open; });
-  root.appendChild(el('summary', '', 'PANEL TESTOWY'));
+  root.appendChild(el('summary', '', t('dbg.title')));
   const body = el('div', 'stack');
   root.appendChild(body);
 
@@ -87,31 +88,31 @@ export function debugPanel(game: Game, onApply: () => void): HTMLElement {
   }
 
   // --- resources
-  body.appendChild(el('h4', '', `Państwo: ${me.name} (terytorium ${me.territory} km² – zależne od mapy, nieedytowalne)`));
-  const fSold = numField(body, 'Żołnierze', me.soldiers, 0);
-  const fMoney = numField(body, 'Pieniądze', me.money, 0);
-  const fGrain = numField(body, 'Zboże', me.grain, 0);
-  const fPeas = numField(body, 'Chłopi', me.peasants, 0);
-  const fSci = numField(body, 'Naukowcy', me.scientists, 0);
+  body.appendChild(el('h4', '', t('dbg.country', { name: me.name, km: me.territory })));
+  const fSold = numField(body, t('w.soldiers'), me.soldiers, 0);
+  const fMoney = numField(body, t('w.money'), me.money, 0);
+  const fGrain = numField(body, t('w.grain'), me.grain, 0);
+  const fPeas = numField(body, t('w.peasants'), me.peasants, 0);
+  const fSci = numField(body, t('w.scientists'), me.scientists, 0);
 
   // --- sciences
-  body.appendChild(el('h4', '', 'Nauki – docelowy poziom (tylko w górę)'));
-  const fLevels = me.sciences.map((sc, i) => numField(body, SCI_NAMES[i] ?? `Nauka ${i}`, sc.level, sc.level));
+  body.appendChild(el('h4', '', t('dbg.sciences')));
+  const fLevels = me.sciences.map((sc, i) => numField(body, sciName(i), sc.level, sc.level));
 
   // --- own generals
   const gens = st.generals.filter((g) => g.owner === me.id);
   const fGens: { g: General; skill: HTMLInputElement; speed: HTMLInputElement; morale: HTMLInputElement; wit: HTMLInputElement; age: HTMLInputElement }[] = [];
-  if (gens.length) body.appendChild(el('h4', '', 'Dowódcy'));
+  if (gens.length) body.appendChild(el('h4', '', t('dbg.generals')));
   for (const g of gens) {
     const box = el('fieldset', 'stack');
     box.appendChild(el('legend', '', g.name));
     fGens.push({
       g,
-      skill: numField(box, 'Umiejętności', g.skill, 0),
-      speed: numField(box, 'Szybkość', g.speed, 1, 255),
-      morale: numField(box, 'Morale', g.morale, 0, 100),
-      wit: numField(box, 'Pojętność', g.wit, 2, 5),
-      age: numField(box, 'Wiek', g.age, 15, 120),
+      skill: numField(box, t('dbg.skill'), g.skill, 0),
+      speed: numField(box, t('w.speed'), g.speed, 1, 255),
+      morale: numField(box, t('dbg.morale'), g.morale, 0, 100),
+      wit: numField(box, t('dbg.wit'), g.wit, 2, 5),
+      age: numField(box, t('w.age'), g.age, 15, 120),
     });
     body.appendChild(box);
   }
@@ -130,7 +131,7 @@ export function debugPanel(game: Game, onApply: () => void): HTMLElement {
       const target = readInt(inp);
       const sci = me.sciences[i];
       if (target === null || target === sci.level) return;
-      if (target < sci.level) { out.push(`${SCI_NAMES[i]}: obniżanie poziomu nie jest obsługiwane (pozostaje ${sci.level}).`); return; }
+      if (target < sci.level) { out.push(t('dbg.noLower', { name: sciName(i), lvl: sci.level })); return; }
       const steps = Math.min(target - sci.level, 200);
       for (let k = 0; k < steps; k++) discover(sci, st.sciCostStep);
     });
@@ -142,7 +143,7 @@ export function debugPanel(game: Game, onApply: () => void): HTMLElement {
       f.g.wit = v(f.wit, 2, 5, f.g.wit);
       f.g.age = v(f.age, 15, 120, f.g.age);
     }
-    out.unshift('Zastosowano zmiany.');
+    out.unshift(t('dbg.done'));
     notes = out;
     done();
   };
@@ -154,12 +155,12 @@ export function debugPanel(game: Game, onApply: () => void): HTMLElement {
     b.addEventListener('click', fn);
     btns.appendChild(b);
   };
-  button('Zastosuj', apply);
-  button('+1000 żołnierzy', () => { me.soldiers += 1000; notes = ['Dodano 1000 żołnierzy.']; done(); });
-  button('+1 mln zł', () => { me.money += 1_000_000; notes = ['Dodano 1 000 000 zł.']; done(); });
-  button('Wszystkie nauki +5', () => {
+  button(t('dbg.apply'), apply);
+  button(t('dbg.addSold'), () => { me.soldiers += 1000; notes = [t('dbg.addedSold')]; done(); });
+  button(t('dbg.addMoney'), () => { me.money += 1_000_000; notes = [t('dbg.addedMoney')]; done(); });
+  button(t('dbg.sciPlus'), () => {
     for (const sci of me.sciences) for (let k = 0; k < 5; k++) discover(sci, st.sciCostStep);
-    notes = ['Wszystkie nauki podniesione o 5 poziomów.'];
+    notes = [t('dbg.sciPlusDone')];
     done();
   });
   body.appendChild(btns);

@@ -1,6 +1,7 @@
 // Public facade for the UI: player actions with validation, save/load.
 import { MapEngine } from './map';
 import { GameState } from './types';
+import { enc } from '../i18n';
 import * as eco from './economy';
 import { canHireGeneral, dismissGeneral, generalCost, generalsOf, hireGeneral } from './generals';
 import { attackArmies, defencePool, landGain, soldiersForLand } from './battle';
@@ -45,9 +46,9 @@ export class Game {
   /** Set an order; for 'attack' also target and army (taken from barracks). */
   setOrder(gid: number, order: 'defence' | 'attack' | 'rest' | 'study' | 'train', target = 0, army = 0): string | null {
     const g = this.state.generals.find((x) => x.id === gid && x.owner === this.me.id);
-    if (!g) return 'Nie ma takiego dowódcy.';
+    if (!g) return enc('err.noCommander');
     if (order === 'attack') {
-      if (!this.neighbours(this.me.id).includes(target)) return 'Można atakować tylko sąsiadów.';
+      if (!this.neighbours(this.me.id).includes(target)) return enc('err.neighboursOnly');
       const free = this.barracks() + (g.order === 'attack' ? g.army : 0);
       g.order = 'attack'; g.target = target; g.army = Math.max(0, Math.min(Math.trunc(army), free));
       return null;
@@ -77,7 +78,7 @@ export class Game {
   serialize(): string { return JSON.stringify(this.state); }
   static load(json: string, meId = 0): Game {
     const st = JSON.parse(json) as GameState;
-    if (st.version !== SAVE_VERSION) throw new Error('Niezgodna wersja zapisu');
+    if (st.version !== SAVE_VERSION) throw new Error(enc('err.saveVersion'));
     return new Game(st, meId);
   }
 }

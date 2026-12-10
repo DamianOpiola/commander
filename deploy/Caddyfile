@@ -1,5 +1,5 @@
-# /etc/caddy/Caddyfile – Caddy sam pobiera i odnawia certyfikat HTTPS (Let's Encrypt).
-# Zamień commander.example.dev na swoją subdomenę (rekord A/AAAA musi wskazywać na ten VPS).
+# /etc/caddy/Caddyfile: Caddy obtains and renews the HTTPS certificate itself (Let's Encrypt).
+# Replace commander.example.dev with your subdomain (its A/AAAA record must point to this VPS).
 commander.example.dev {
 	encode zstd gzip
 	reverse_proxy 127.0.0.1:8090

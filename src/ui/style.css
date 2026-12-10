@@ -1,6 +1,6 @@
-/* ===== Commander – „Sztab operacyjny” =====
-   Plan: UI_PLAN.md. Powierzchnia „Operate”: mapa jest kotwicą, karty to meldunki na stole sztabowym.
-   Zasada odstępów: odstęp między rodzeństwem daje WYŁĄCZNIE kontener (gap). Żadnych „X + X { margin }”. */
+/* ===== Commander: "operations room" look =====
+   The map is the anchor; cards are dispatches on the staff table.
+   Spacing rule: the gap between siblings comes ONLY from the container (gap), never from "X + X { margin }". */
 
 @font-face { font-family: "Oswald"; src: url(/fonts/oswald-latin.woff2) format("woff2"); font-weight: 200 700; font-display: swap;
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
@@ -60,7 +60,7 @@ h3::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .num { text-align: right; }
 .big { font-family: var(--font-display); font-weight: 700; font-variant-numeric: tabular-nums; }
 
-/* ---------- layout (jedyne źródło odstępów) ---------- */
+/* ---------- layout (the only source of spacing) ---------- */
 .stack { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
 .stack.tight { gap: var(--gap-s); }
 .stack.loose { gap: var(--gap-l); }
@@ -77,7 +77,7 @@ h3::after { content: ""; flex: 1; height: 1px; background: var(--line); }
   .layout.home { grid-template-columns: minmax(0, 1fr) minmax(420px, 54%); }
   .layout.home .mapcol { grid-column: 2; grid-row: 1; }
   .layout.home .infocol { grid-column: 1; grid-row: 1; }
-  /* Świat: lewa = raport, badania, armia; prawa = zagrożenie, mapa, wywiad */
+  /* World: left = report, research, army; right = threat, map, intelligence */
   .layout.world { grid-template-areas: "info map" "info intel"; grid-template-rows: auto 1fr; }
   .layout.world .infocol { grid-area: info; }
   .layout.world .mapcol { grid-area: map; position: static; }
@@ -154,14 +154,14 @@ input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accent); f
 .badge.alert { background: var(--alert); color: #fff; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
-/* pieczęcie */
+/* stamps */
 .stamp { display: inline-block; border: 2px solid currentColor; padding: 2px 8px; transform: rotate(-6deg); font-family: var(--font-stencil);
   text-transform: uppercase; letter-spacing: .14em; font-size: .78rem; opacity: .85; line-height: 1.2; white-space: nowrap; pointer-events: none; }
 .stamp.secret { color: #d23a2e; } .stamp.order { color: var(--accent); } .stamp.ok { color: var(--good); }
 .stamp.sm { font-size: .62rem; padding: 1px 5px; border-width: 1.5px; }
 .stamp.corner { position: absolute; top: 10px; right: 18px; }
 
-/* wskaźnik nastawienia: 5 segmentów */
+/* attitude meter: 5 segments */
 .att { display: inline-flex; align-items: center; gap: 2px; }
 .att i { width: 6px; height: 12px; background: var(--line); display: block; }
 .att.l0 i.on { background: var(--bad); } .att.l1 i.on { background: var(--warn); } .att.l2 i.on { background: var(--good); }
@@ -173,14 +173,14 @@ input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accent); f
 .bar-outer.pop { color: var(--pop); } .bar-outer.mil { color: var(--mil); } .bar-outer.land { color: var(--land); } .bar-outer.money { color: var(--money); } .bar-outer.accent { color: var(--accent); }
 .bar-outer.dom { color: var(--dom, var(--sci)); }
 .sci-bar { display: flex; height: 12px; }
-/* zrealizowany postęp: jednolity; przyrost w tym roku: przerywany i mniej nasycony */
+/* progress made: solid; this year's gain: dashed and lighter */
 .sci-bar .bar-inner { flex: none; background: currentColor; }
 .sci-bar .bar-gain { flex: none; height: 100%; transition: width .2s ease; opacity: .75;
   background: repeating-linear-gradient(90deg, color-mix(in srgb, currentColor 50%, #c9cfc4) 0 5px, transparent 5px 9px); }
 .sci-bar.will-finish .bar-gain { opacity: .95; box-shadow: inset -2px 0 0 currentColor; }
 .paper .sci-bar .bar-gain { opacity: .55; }
 
-/* ---------- nagłówek ---------- */
+/* ---------- header ---------- */
 #app { min-height: 100dvh; display: flex; flex-direction: column; }
 header.top { position: sticky; top: 0; z-index: 35; padding: 8px 14px; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px 14px;
   background: radial-gradient(circle at 6px 50%, #000a 2px, transparent 2.6px), radial-gradient(circle at calc(100% - 6px) 50%, #000a 2px, transparent 2.6px),
@@ -397,7 +397,7 @@ body.threat-3::before { content: ""; position: fixed; inset: 0; pointer-events: 
   .tile.sci .ctl button { min-height: 34px; font-size: .66rem; letter-spacing: 0; padding: 0 1px; }
   .tile.sci .ctl button:not(.y1):not(.y2):not(.all) { font-size: .95rem; }
 }
-/* arkusz przydziału */
+/* allocation sheet */
 .sci.sheet-sci { border-left: 3px solid var(--dom, var(--sci)); padding: 12px; background: var(--panel); }
 .sci .r1 { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; }
 .sci .lvl { width: 38px; height: 38px; display: grid; place-items: center; background: var(--bg-2); border: 1px solid var(--dom, var(--sci)); color: var(--dom, var(--sci));
@@ -430,7 +430,7 @@ body.threat-3::before { content: ""; position: fixed; inset: 0; pointer-events: 
 .gen .orders button.on.defence { background: var(--pop); border-color: var(--pop); color: #06202a; }
 .gen .army { background: var(--bg-2); border: 1px solid var(--line); padding: 10px; display: flex; flex-direction: column; gap: var(--gap-s); }
 
-/* ---------- Świat ---------- */
+/* ---------- World ---------- */
 table { border-collapse: collapse; width: 100%; }
 th, td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
 th { font-family: var(--font-display); font-weight: 500; color: var(--muted); font-size: .7rem; text-transform: uppercase; letter-spacing: .12em; }
@@ -562,7 +562,7 @@ section.report.fresh { animation: reportin .5s ease-out both; }
 .fc-det { display: flex; flex-wrap: wrap; gap: 4px 12px; font-family: var(--font-display); font-size: .8rem; letter-spacing: .03em; font-variant-numeric: tabular-nums; color: var(--ink-2); }
 .fc-note { font-size: .74rem; color: var(--muted); }
 
-/* moduł „Stan badań” na ekranie głównym */
+/* "Research" module on the home screen */
 .research-mod { gap: 8px; padding-top: 12px; padding-bottom: 10px; }
 .rs-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .rs-head h2 { margin: 0; margin-right: auto; }
@@ -582,7 +582,7 @@ section.report.fresh { animation: reportin .5s ease-out both; }
 .rs-row.idle .nm, .rs-row.idle .lv { opacity: .65; }
 @media (max-width: 420px) { .rs-row { grid-template-columns: 16px 6.4em 2em minmax(30px, 1fr) 5.4em; gap: 6px; font-size: .76rem; } }
 
-/* moduł „Armia i dowództwo” */
+/* "Army and command" module */
 .army-mod { gap: 8px; padding-top: 12px; padding-bottom: 10px; }
 .am-counters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .am-c { background: var(--bg-2); border: 1px solid var(--line); padding: 5px 8px; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
@@ -614,7 +614,6 @@ section.report.fresh { animation: reportin .5s ease-out both; }
 .landsum.good { color: var(--good); } .landsum.bad { color: var(--bad); } .landsum.muted { color: var(--ink-2); }
 .landsum .muted { font-weight: 400; }
 
-textarea.export { width: 100%; min-height: 220px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .74rem; line-height: 1.35; background: var(--bg); color: var(--ink); border: 1px solid var(--line-2); padding: 8px; resize: vertical; white-space: pre; overflow: auto; }
 
 /* ---------- konto, lobby, profil ---------- */
 .auth { max-width: 460px; width: 100%; }

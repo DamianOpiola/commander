@@ -1,20 +1,21 @@
 // Thin client for the Commander server API (JSON over fetch, session cookie set by the server).
 import type { GameState, GameSettings } from '../engine/types';
 import type { Command, CmdResult, Snapshot } from '../engine/commands';
+import { t, getLang } from '../i18n';
 
 export class ApiError extends Error { constructor(public code: number, msg: string) { super(msg); } }
 
 async function call<T>(method: 'GET' | 'POST', url: string, body?: unknown): Promise<T> {
   let r: Response;
   try {
-    r = await fetch(url, { method, credentials: 'same-origin', headers: body !== undefined || method === 'POST' ? { 'content-type': 'application/json' } : {},
+    r = await fetch(url, { method, credentials: 'same-origin', headers: { 'x-lang': getLang(), ...(body !== undefined || method === 'POST' ? { 'content-type': 'application/json' } : {}) },
       body: method === 'POST' ? JSON.stringify(body ?? {}) : undefined });
   } catch {
-    throw new ApiError(0, 'Brak połączenia z serwerem.');
+    throw new ApiError(0, t('api.offline'));
   }
   let j: any = null;
   try { j = await r.json(); } catch { /* empty */ }
-  if (!r.ok) throw new ApiError(r.status, j?.error || `Błąd serwera (${r.status}).`);
+  if (!r.ok) throw new ApiError(r.status, j?.error || t('api.serverError', { code: r.status }));
   return j as T;
 }
 
@@ -35,7 +36,7 @@ export interface Profile {
 
 export const api = {
   me: () => call<{ nick: string; prefs: Partial<GameSettings> }>('GET', '/api/me'),
-  config: () => call<{ registration: 'open' | 'invite' }>('GET', '/api/config'),
+  config: () => call<{ registration: 'open' | 'invite'; debug?: boolean }>('GET', '/api/config'),
   register: (nick: string, password: string, code = '') => call<{ nick: string }>('POST', '/api/register', { nick, password, code }),
   login: (nick: string, password: string) => call<{ nick: string }>('POST', '/api/login', { nick, password }),
   logout: () => call<{ ok: true }>('POST', '/api/logout', {}),

@@ -1,5 +1,5 @@
 // Game chronicle: cumulative per-country statistics for the end-of-game summary.
-// Pure bookkeeping on top of the rules – it never reads or advances the RNG and never changes the game.
+// Pure bookkeeping on top of the rules: it never reads or advances the RNG and never changes the game.
 import type { GameState, BattleReport } from './types';
 
 export interface CountryChronicle {

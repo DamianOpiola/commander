@@ -1,11 +1,15 @@
-// Country threat level (UI_PLAN.md D.1). Pure function, no DOM.
+// Country threat level. Pure function, no DOM.
 // Uses only data visible to the player: territory, population, attitude towards me,
 // prevTerritory and last turn's battles. Never hidden AI data (soldiers, money, aiType, foreign generals).
 import type { GameState } from '../engine/types';
 import { population } from '../engine/economy';
+import { t } from '../i18n';
 
 export type ThreatLevel = 0 | 1 | 2 | 3;
-export const THREAT_LABEL: Record<ThreatLevel, string> = { 0: 'SPOKÓJ', 1: 'NAPIĘCIE', 2: 'ZAGROŻENIE', 3: 'ALARM' };
+/** Level names in the current language (getters, so the language can be chosen after this module loads). */
+export const THREAT_LABEL: Record<ThreatLevel, string> = {
+  get 0() { return t('threat.0'); }, get 1() { return t('threat.1'); }, get 2() { return t('threat.2'); }, get 3() { return t('threat.3'); },
+};
 
 export interface NeighbourThreat { id: number; level: ThreatLevel; att: number; ratio: number; attackedMe: boolean; grew: boolean; }
 export interface Threat { level: ThreatLevel; worst: NeighbourThreat | null; per: Map<number, NeighbourThreat>; reasons: string[]; }
@@ -32,18 +36,19 @@ export function threatLevel(state: GameState, meId: number, neighbours: number[]
     const grew = c.territory - c.prevTerritory > 0;
     const r: string[] = [];
     let pts = 0;
-    if (att < 20) { pts += 2; r.push(`${c.name}: nastawienie ${att}`); }
-    else if (att < 40) { pts += 1; r.push(`${c.name}: nastawienie ${att}`); }
+    if (att < 20) { pts += 2; r.push(t('thr.attitude', { name: c.name, att })); }
+    else if (att < 40) { pts += 1; r.push(t('thr.attitude', { name: c.name, att })); }
     // a much bigger neighbour only counts as a threat when it is not friendly (attitude < 60);
-    // a friendly giant is shown as 'napięcie' at most (deviation from UI_PLAN D.1, avoids false alarms)
+    // a friendly giant is shown as 'tension' at most, to avoid false alarms
     if (ratio > 1.2) {
       pts += 1;
       if (ratio > 2 && att < 60) pts += 1;
       const popRatio = population(c) / mePop;
-      r.push(`${c.name}: terytorium ${ratio.toFixed(1).replace('.', ',')}× większe${popRatio > 1.2 ? ', więcej ludności' : ''}`);
+      const x = ratio.toLocaleString(t('fmt.locale'), { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false });
+      r.push(t(popRatio > 1.2 ? 'thr.biggerPop' : 'thr.bigger', { name: c.name, x }));
     }
-    if (attackedMe) { pts += 2; r.push(`${c.name}: atak na ciebie w zeszłym roku`); }
-    if (grew && att < 40) { pts += 1; r.push(`${c.name}: ekspansja terytorialna`); }
+    if (attackedMe) { pts += 2; r.push(t('thr.attacked', { name: c.name })); }
+    if (grew && att < 40) { pts += 1; r.push(t('thr.expansion', { name: c.name })); }
     const nt: NeighbourThreat = { id: k, level: lvl(pts), att, ratio, attackedMe, grew };
     per.set(k, nt);
     why.set(k, r);
@@ -55,14 +60,14 @@ export function threatLevel(state: GameState, meId: number, neighbours: number[]
   // other neighbours at the same (non-zero) level are worth mentioning too
   for (const [id, nt] of per) if (worst && id !== worst.id && nt.level > 0 && nt.level === worst.level) reasons.push(...why.get(id)!);
 
-  if (defMissing && me.soldiers > 0) { level += 1; reasons.push('obrona bez dowódcy'); }
-  if (me.soldiers === 0 && state.year > 5) { level += 1; reasons.push('brak żołnierzy'); }
+  if (defMissing && me.soldiers > 0) { level += 1; reasons.push(t('thr.noCommander')); }
+  if (me.soldiers === 0 && state.year > 5) { level += 1; reasons.push(t('thr.noSoldiers')); }
   level = Math.min(3, level);
 
   const start = state.settings.mapSize * state.settings.mapSize / state.settings.nCountries;
   if (me.territory < 0.5 * start) {
     if (level < 2) level = 2;
-    reasons.push('utracono połowę ziemi');
+    reasons.push(t('thr.halfLost'));
   }
   return { level: lvl(level), worst, per, reasons };
 }

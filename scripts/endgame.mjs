@@ -8,7 +8,7 @@ let failures = 0;
 const check = (c, m) => { if (!c) failures++; console.log(c ? 'ok  ' : 'FAIL', m); };
 
 async function run(label, opts, mapBtn) {
-  const ctx = await browser.newContext({ ...opts, serviceWorkers: 'block' });
+  const ctx = await browser.newContext({ ...opts, serviceWorkers: 'block', locale: 'pl-PL' });
   const page = await ctx.newPage();
   const errors = [];
   page.on('console', (m) => { if ((m.type() === 'error' || m.type() === 'warning') && !/Service Worker registration blocked|status of 40[0-9]/.test(m.text())) errors.push(m.text()); });

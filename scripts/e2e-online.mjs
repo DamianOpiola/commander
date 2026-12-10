@@ -13,7 +13,7 @@ const tag = String(Date.now() % 1e6);
 const NA = `ala_${tag}`, NB = `bob_${tag}`, PASS = 'haslo123';
 
 async function newPage(opts) {
-  const ctx = await browser.newContext({ ...opts, serviceWorkers: 'block' });
+  const ctx = await browser.newContext({ ...opts, serviceWorkers: 'block', locale: 'pl-PL' });
   const page = await ctx.newPage();
   const errors = [];
   page.on('console', (m) => { if ((m.type() === 'error' || m.type() === 'warning') && !/Service Worker registration blocked|status of 40[0-9]/.test(m.text())) errors.push(`${m.type()}: ${m.text()}`); });
@@ -73,7 +73,7 @@ const y0 = await year(A.page);
 for (let t = 0; t < turns; t++) await endTurn(A.page);
 check((await year(A.page)) === y0 + turns, `A: ${turns} single-player turns processed by the server`);
 check(await A.page.locator('section#report h2', { hasText: 'Raport roczny' }).isVisible(), 'A: yearly report shown');
-const ls = await A.page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('commander')));
+const ls = await A.page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('commander') && k !== 'commander.lang'));
 check(ls.length === 0, 'A: no game data in the browser storage');
 await A.page.reload();
 await A.page.locator('section#report').waitFor();
