@@ -110,7 +110,7 @@ async function run(label, ctxOpts) {
   await page.getByRole('button', { name: 'Świat', exact: true }).click();
   const rep = await page.locator('section#report h2').textContent();
   if (!/Raport roczny/.test(rep || '')) { console.log(label, 'report section missing', rep); failures++; }
-  // hamburger menu in the header: Zapisz / Zasady / Menu główne
+  // hamburger menu in the header: Save / Rules / Main menu
   await page.locator('header.top').getByRole('button', { name: 'Menu', exact: true }).click();
   for (const nm of ['Zapisz', 'Zasady', 'Zaproś gracza', 'Moje partie', 'Profil i statystyki', 'Opuść partię']) if (!(await page.locator('.menu-panel').getByRole('menuitem', { name: nm }).isVisible())) { console.log(label, 'menu item missing', nm); failures++; }
   await page.locator('.menu-panel').getByRole('menuitem', { name: 'Zapisz' }).click();

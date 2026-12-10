@@ -1,5 +1,5 @@
 // Analysis export: one text table with every living country (economy, commanders, sciences).
-// A developer tool for engine work – printed by the server admin CLI (`node server.mjs export <gameId>`),
+// A developer tool for engine work, printed by the server admin CLI (`node server.mjs export <gameId>`);
 // not available in the web app. Polish on purpose, not translated.
 import type { GameState } from './types';
 import * as eco from './economy';

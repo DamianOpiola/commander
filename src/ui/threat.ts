@@ -1,4 +1,4 @@
-// Country threat level (UI_PLAN.md D.1). Pure function, no DOM.
+// Country threat level. Pure function, no DOM.
 // Uses only data visible to the player: territory, population, attitude towards me,
 // prevTerritory and last turn's battles. Never hidden AI data (soldiers, money, aiType, foreign generals).
 import type { GameState } from '../engine/types';
@@ -39,7 +39,7 @@ export function threatLevel(state: GameState, meId: number, neighbours: number[]
     if (att < 20) { pts += 2; r.push(t('thr.attitude', { name: c.name, att })); }
     else if (att < 40) { pts += 1; r.push(t('thr.attitude', { name: c.name, att })); }
     // a much bigger neighbour only counts as a threat when it is not friendly (attitude < 60);
-    // a friendly giant is shown as 'napięcie' at most (deviation from UI_PLAN D.1, avoids false alarms)
+    // a friendly giant is shown as 'tension' at most, to avoid false alarms
     if (ratio > 1.2) {
       pts += 1;
       if (ratio > 2 && att < 60) pts += 1;

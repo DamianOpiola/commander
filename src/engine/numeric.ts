@@ -17,12 +17,12 @@ export function trunc(x: number): number {
   return Math.trunc(x);
 }
 
-/** Single precision store (record float fields are Single in the reference model). */
+/** Single precision store (the original game stores these fields as 32-bit floats). */
 export const f32 = Math.fround;
 
 /**
  * Game power function: x==0 ? 0 : Trunc(exp(ln(x)*p)).
- * The reference model evaluates in 80-bit x87; doubles give e.g. 3^3 = 26.999…, so a tiny epsilon is added
+ * The original game evaluates in 80-bit x87; doubles give e.g. 3^3 = 26.999…, so a tiny epsilon is added
  * to keep exact integer powers exact.
  */
 export function ipow(x: number, p: number): number {

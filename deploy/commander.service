@@ -12,7 +12,7 @@ EnvironmentFile=/etc/commander.env
 ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning /opt/commander/server.mjs 8090 127.0.0.1
 Restart=always
 RestartSec=3
-# zabezpieczenia: proces widzi system tylko do odczytu, pisze wyłącznie do bazy
+# hardening: the process sees the system read-only and can write only to its database
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes

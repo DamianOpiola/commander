@@ -1,4 +1,4 @@
-// Map rendering on a canvas (km² cells drawn with smoothed, hand-drawn borders) – "operations map" look (UI_PLAN C.13, D.2).
+// Map rendering on a canvas: km² cells drawn with smoothed, hand-drawn borders ("operations map" look).
 import type { Game } from '../engine';
 import { t as tr, properName } from '../i18n';
 
@@ -275,7 +275,7 @@ export function makeMap(game: Game, opts: MapOpts): MapView {
     ctx.lineJoin = 'round'; ctx.miterLimit = 2;
     const placed: [number, number, number, number][] = [];
     const hit = (a: [number, number, number, number]) => placed.some((b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]);
-    // own country first, then the biggest ones – small countries yield on collisions
+    // own country first, then the biggest ones; small countries yield on collisions
     const order: number[] = [];
     for (let i = 1; i <= st.map.n; i++) order.push(i);
     order.sort((a, b) => (b === me ? 1 : 0) - (a === me ? 1 : 0) || (game.map.cells[b]?.length ?? 0) - (game.map.cells[a]?.length ?? 0));

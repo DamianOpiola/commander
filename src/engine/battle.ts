@@ -192,7 +192,7 @@ function takeLand(ctx: Ctx, winner: Country, loser: Country, g: General, soldier
   loser.territory = ctx.map.area[loser.id];
   winner.captured += got;
   // attitude penalty of the loser towards the winner
-  winner.attitude[loser.id] = Math.max(0, winner.attitude[loser.id] - 5); // zwycięzca -5
+  winner.attitude[loser.id] = Math.max(0, winner.attitude[loser.id] - 5); // winner -5
   const r = dRound(a0 / (got + 1));
   const pen = r < 4 ? 100 : r <= 5 ? 35 : r <= 7 ? 20 : r <= 10 ? 7 : 1;
   loser.attitude[winner.id] = Math.max(0, loser.attitude[winner.id] - pen);
@@ -264,7 +264,7 @@ function attackDefence(ctx: Ctx, g: General): void {
   if (pool <= 0) {
     const got = takeLand(ctx, A, B, g, g.army);
     report(ctx, {
-      attacker: A.id, defender: B.id, attGeneral: g.name, defGeneral: '—', attSkill: g.skill, defSkill: 0,
+      attacker: A.id, defender: B.id, attGeneral: g.name, defGeneral: '-', attSkill: g.skill, defSkill: 0,
       attMil: milLevel(A), defMil: milLevel(B), result: 1, attBefore: g.army, attAfter: g.army, defBefore: 0, defAfter: 0,
       rounds: 0, land: got, destroyed: !B.alive,
     });

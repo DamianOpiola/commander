@@ -14,8 +14,8 @@ let keepOpen = false;
 let notes: string[] = [];
 
 /**
- * One discovery step – exact copy of the level-up branch of research_() in src/engine/economy.ts
- *, without consuming accumulated man-years (acc is left untouched).
+ * One discovery step: the level-up branch of research_() in src/engine/economy.ts,
+ * without consuming accumulated man-years (acc is left untouched).
  */
 function discover(sc: Science, sciCostStep: number): void {
   sc.level += 1;
@@ -30,7 +30,7 @@ function setScientists(c: Country, n: number): void {
   c.scientists = n;
   c.freeSci += delta;
   if (c.freeSci < 0) {
-    // not enough idle scientists – unassign workers, last science first
+    // not enough idle scientists: unassign workers, last science first
     let deficit = -c.freeSci;
     c.freeSci = 0;
     for (let s = c.sciences.length - 1; s >= 0 && deficit > 0; s--) {

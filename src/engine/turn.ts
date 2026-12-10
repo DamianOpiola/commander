@@ -44,7 +44,7 @@ export function endTurn(state: GameState): void {
   // snapshot for "transferred land" display
   state.map.prev = state.map.owner.slice();
   // 2. AI turns. Snapshot of soldiers at turn start so that AI estimates do not depend on processing
-  // order; order is shuffled each turn (DECISIONS: reference goes 1..N, which here biased country 1).
+  // order; order is shuffled each turn (a fixed 1..N order would favour country 1).
   for (const c of state.countries) if (c) c.aiMem.soldiersStart = c.soldiers;
   const order = state.countries.filter((c) => c && c.alive).map((c) => c.id);
   for (let i = order.length - 1; i > 0; i--) { const j = randInt(state.rng, i + 1); [order[i], order[j]] = [order[j], order[i]]; }

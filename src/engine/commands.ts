@@ -25,7 +25,7 @@ export interface CmdResult { ok: boolean; error?: string }
 const num = (v: unknown, lo = 0, hi = 1e12) => { const n = Math.trunc(Number(v)); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : lo; };
 const ORDERS_OK: Order[] = ['defence', 'attack', 'rest', 'study', 'train'];
 
-/** Apply one command for country `cid`. Never throws on bad input – returns an error instead. */
+/** Apply one command for country `cid`. Never throws on bad input; returns an error instead. */
 export function applyCommand(state: GameState, cid: number, cmd: Command): CmdResult {
   const g = new Game(state, cid);
   const me = g.me;

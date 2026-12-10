@@ -124,7 +124,7 @@ function ratios(state: GameState, self: Country, f: Flags, I: number, W: number)
     3: [[15, 0.25, 0], [24, 0.30, 0.20], [35, 0.35, 0.30], [49, 0.40, 0.30], [70, 0.40, 0.40], [120, 0.30, 0.50]],
   };
   for (const [maxY, s, d] of T[self.aiType]) if (y <= maxY) return [s, d === 'v' ? v : d];
-  return [0, 0];     // after year 120 the reference model hires nobody
+  return [0, 0];     // after year 120 the original game hires nobody
 }
 
 /** Cumulative thresholds t0..t5 for the random science pick. */

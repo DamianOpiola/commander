@@ -310,7 +310,7 @@ function balanceGreedy(m: MapEngine, target: number[]): void {
   for (let it = 0; it < 80; it++) {
     let d = 0;
     for (let i = 1; i <= n; i++) {
-      if (d === 0 && m.area[i] > target[i]) d = i;           // reference reads target[i+1] (bug) – see DECISIONS
+      if (d === 0 && m.area[i] > target[i]) d = i;           // the original reads target[i+1] here; kept as target[i]
       if (d !== 0 && m.area[i] > m.area[d]) d = i;
     }
     if (d === 0) break;

@@ -1,5 +1,5 @@
 // Main UI: login, lobby, profile, game screen (map + panels), turn report. All data lives on the server (see server/main.ts).
-// Kierunek wizualny „Sztab operacyjny” – patrz UI_PLAN.md. Mapa jest kotwicą, karty to meldunki.
+// Visual direction: an operations room. The map is the anchor, cards are dispatches.
 import './style.css';
 import { Game, eco, generalCost, generalsOf, landGain, score, defaultSettings } from '../engine';
 import type { Country, GameSettings, GameState, Order, BattleReport, AttackForecast, StatPoint } from '../engine';
@@ -24,7 +24,7 @@ let game: Game | null = null;
 let gameId = 0;            // server id of the open game
 let rev = 0;               // server revision of the open game (bumps on every processed year, join, leave)
 let players: PlayerView[] = [];
-let myReady = false;       // I pressed "Koniec tury" and wait for the other players
+let myReady = false;       // the player ended the turn and waits for the others
 let myNick = '';
 let prefsCache: Partial<GameSettings> = {};
 type Tab = 'world' | 'eco' | 'sci' | 'army';
@@ -457,7 +457,7 @@ function msgList(list: { text: string; kind?: string; key?: string; params?: Par
     year ? h('span', { class: 'yr' }, t('rep.yr', { y: year })) : null, h('span', {}, msgText(m)))));
 }
 
-/** Raport roczny – sekcja na stronie Świat (papierowy meldunek). */
+/** Yearly report: a section of the World page (a paper dispatch). */
 function reportSection() {
   const st = game!.state, me = game!.me;
   if (!lastReport) {
@@ -510,7 +510,7 @@ function battleCard(bt: BattleReport) {
   const side = (id: number, gen: string, before: number, after: number, right: boolean) => h('div', { class: `side ${right ? 'r' : ''}` },
     h('div', { class: 'nm' }, h('span', { class: 'flag', style: `background:${col(id)};width:16px;height:12px` }), h('span', {}, name(id))),
     h('div', { class: 'gn' }, gen), h('div', { class: 'tr' }, before === 0 && after === 0 ? t('bat.noDefence') : before === after ? t('n.troops', { n: fmt(before) }) : t('bat.troopsChange', { a: fmt(before), b: fmt(after) })));
-  // what happened with the land – always stated, also when nothing changed hands
+  // what happened with the land: always stated, also when nothing changed hands
   const attWon = bt.result === 1;
   let landTxt = '', landCls = '', landIco: IconName = 'land';
   if (bt.land) {
@@ -607,8 +607,8 @@ function tabEco(main: HTMLElement) {
         h('label', { class: 'row nowrap' }, h('input', { type: 'checkbox', checked: me.virtualMoney, onchange: (e: Event) => { cmd({ t: 'auto', virtualMoney: (e.target as HTMLInputElement).checked }); refresh(); } }), h('span', { class: 'grow' }, t('eco.virtual')))))));
 }
 
-// ------------------------------------------------------------------ SCIENCE (biuro badań)
-// Krótkie wyjaśnienie kierunku nauki: do czego służy, ile daje teraz i ile da po kolejnym poziomie.
+// ------------------------------------------------------------------ SCIENCE (research office)
+// Short explanation of a science: what it is for, what it gives now and after the next level.
 function sciInfo(me: Country, s: number) {
   const now = me.sciences[s].value, next = eco.nextScienceValue(me, s);
   const pop = eco.population(me);
@@ -626,15 +626,15 @@ function sciInfo(me: Country, s: number) {
   return { what: t('science.what.' + s), now: `${d2(now)} ${unit}`, next: `${d2(next)} ${unit}`, effNow, effNext };
 }
 
-// Plansza 3×3: górny rząd = sterowanie (rezerwa, nabór, rozkazy zbiorcze), dwa dolne = 6 kierunków.
-// Kafel kierunku pokazuje stan; dotknięcie otwiera arkusz z pełnym przydziałem.
+// 3×3 board: top row = controls (reserve, hiring, bulk orders), two bottom rows = the 6 sciences.
+// A science tile shows its state; tapping it opens the full allocation sheet.
 function sciEta(me: Country, s: number, pot: number, workers = me.sciences[s].workers) {
   const sc = me.sciences[s];
   const yearly = Math.trunc(workers * pot);
   return yearly > 0 ? Math.max(1, Math.ceil((sc.cost - sc.acc) / yearly)) : Infinity;
 }
 
-/** Pasek postępu badania: pełny kolor = już zebrane, blady = przyrost z obecnego przydziału w tym roku. */
+/** Research progress bar: solid = already collected, pale = this year's gain from the current allocation. */
 function sciBar(me: Country, s: number, pot: number) {
   const sc = me.sciences[s];
   const cur = h('div', { class: 'bar-inner' }) as HTMLElement;
@@ -710,7 +710,7 @@ function tabSci(main: HTMLElement) {
     h('div', { class: 'sub' }, me.scientists ? t('science.idleOf', { n: me.freeSci, total: fmt(me.scientists) }) : t('science.none')),
     me.scientists ? bar(assigned / Math.max(1, me.scientists) * 100, 'accent', t('science.assignedPct', { pct: Math.round(assigned / Math.max(1, me.scientists) * 100) })) : null);
 
-  // 2. Nabór
+  // 2. Hiring
   const aff = eco.affordableHire(me, 'sci');
   const hInp = numberInput(Math.max(0, aff), 0, eco.maxHire(me, 'sci')) as HTMLInputElement;
   const tHire = h('div', { class: 'tile' },
@@ -774,7 +774,7 @@ function tabSci(main: HTMLElement) {
       tile.classList.toggle('idle', !w); tile.classList.toggle('busy', !!w);
       wEl.textContent = ''; wEl.append(ic('pop', 12), fmt(w));
       etaEl.className = `eta ${yrs === 1 ? 'good' : ''}`;
-      etaEl.textContent = isFinite(yrs) ? (yrs === 1 ? t('science.thisYear') : tn('n.years', yrs)) : '—';
+      etaEl.textContent = isFinite(yrs) ? (yrs === 1 ? t('science.thisYear') : tn('n.years', yrs)) : '-';
       b1.disabled = n1 > avail; b1.title = t('science.set1', { n: fmt(n1) }) + (n1 > avail ? t('science.tooFew') : ''); b1.classList.toggle('on', w > 0 && w === n1);
       b2.disabled = n2 > avail; b2.title = t('science.set2', { n: fmt(n2) }) + (n2 > avail ? t('science.tooFew') : ''); b2.classList.toggle('on', w > 0 && w === n2 && n2 !== n1);
       bPlus.disabled = me.freeSci <= 0; bMinus.disabled = w <= 0; b0.disabled = w <= 0;
@@ -801,7 +801,7 @@ function holdButton(label: string, aria: string, onStep: (k: number) => void, do
   return b;
 }
 
-// ------------------------------------------------------------------ ARMY (dowództwo frontu)
+// ------------------------------------------------------------------ ARMY (front command)
 function frontsList(th: Threat) {
   const st = game!.state;
   const ids = [...th.per.keys()].sort((a, b) => th.per.get(b)!.level - th.per.get(a)!.level || th.per.get(a)!.att - th.per.get(b)!.att);
@@ -813,7 +813,7 @@ function frontsList(th: Threat) {
   }));
 }
 
-// Prognoza bitwy: wiele symulacji tury na kopiach stanu (ruchy komputera są losowe), liczone w tle porcjami.
+// Battle forecast: many simulations of the turn on copies of the state (computer moves are random), run in the background in batches.
 const FORECAST_SAMPLES = 200;
 function forecastBox(gid: number) {
   const pctEl = h('b', { class: 'fc-pct' }, '…');
@@ -825,7 +825,7 @@ function forecastBox(gid: number) {
   let job = 0, timer = 0;
   const paint = (f: AttackForecast, done: boolean) => {
     const w = Math.round(f.win * 100), l = Math.round(f.lose * 100), d = Math.max(0, 100 - w - l);
-    pctEl.textContent = f.samples ? `${done ? '' : '~'}${w}%` : '—';
+    pctEl.textContent = f.samples ? `${done ? '' : '~'}${w}%` : '-';
     el.className = `forecast ${w >= 75 ? 'good' : w >= 45 ? 'warn' : 'bad'} ${done ? '' : 'busy'}`;
     const [bw, bd, bl] = Array.from(bar3.children) as HTMLElement[];
     bw.style.width = `${w}%`; bd.style.width = `${d}%`; bl.style.width = `${l}%`;
@@ -842,7 +842,7 @@ function forecastBox(gid: number) {
   const update = (army: number) => {
     clearTimeout(timer);
     const my = ++job;
-    if (army <= 0) { pctEl.textContent = '—'; det.textContent = ''; note.textContent = t('fc.empty'); el.className = 'forecast'; return; }
+    if (army <= 0) { pctEl.textContent = '-'; det.textContent = ''; note.textContent = t('fc.empty'); el.className = 'forecast'; return; }
     timer = window.setTimeout(() => {
       const fc = game!.forecastAttack(gid, army);
       const step = () => {
@@ -954,7 +954,7 @@ function tabArmy(main: HTMLElement, th: Threat) {
   upd();
 }
 
-// ------------------------------------------------------------------ moduł „Stan badań” (ekran główny)
+// ------------------------------------------------------------------ "Research" module (home screen)
 function researchModule() {
   const me = game!.me;
   const pot = eco.research(me);
@@ -968,7 +968,7 @@ function researchModule() {
       'aria-label': t('res.rowAria', { name: sciName(s), lvl: sc.level }), onclick: () => goTab('sci') },
       ic(SCI_ICON[s], 15, 'ico'), h('span', { class: 'nm' }, t('sciShort.' + s)), h('span', { class: 'lv' }, sc.level),
       sciBar(me, s, pot).el,
-      h('span', { class: `eta ${yrs === 1 ? 'good' : ''}` }, isFinite(yrs) ? (yrs === 1 ? t('science.thisYear') : tn('n.years', yrs)) : '—'));
+      h('span', { class: `eta ${yrs === 1 ? 'good' : ''}` }, isFinite(yrs) ? (yrs === 1 ? t('science.thisYear') : tn('n.years', yrs)) : '-'));
   });
   return h('section', { class: 'card research-mod', 'aria-label': t('res.title') },
     h('div', { class: 'rs-head' }, h('h2', {}, t('res.title')), sub,
@@ -977,7 +977,7 @@ function researchModule() {
     h('div', { class: 'rs-rows' }, ...rows));
 }
 
-// ------------------------------------------------------------------ moduł „Armia i dowództwo” (ekran główny)
+// ------------------------------------------------------------------ "Army and command" module (home screen)
 function armyModule(th: Threat) {
   const st = game!.state, me = game!.me;
   const gens = generalsOf(st, me.id);
@@ -1020,7 +1020,7 @@ function tabWorld(main: HTMLElement, th: Threat) {
   const others = st.countries.filter((c): c is Country => !!c && c.alive && c.id !== me.id);
   others.sort((a, b) => Number(nbs.includes(b.id)) - Number(nbs.includes(a.id)) || b.territory - a.territory);
   const trend = (d: number) => (d ? h('span', { class: `trend ${d > 0 ? 'good' : 'bad'}` }, signed(d)) : '');
-  const unknown = () => h('span', { class: 'muted', title: t('world.unknown') }, '—');
+  const unknown = () => h('span', { class: 'muted', title: t('world.unknown') }, '-');
   const row = (c: Country) => {
     const vis = c.id === me.id || nbs.includes(c.id) || showAll;
     const lvl = th.per.get(c.id)?.level;
@@ -1129,17 +1129,17 @@ function endScreen() {
   const balance = h('section', { class: 'card' }, h('h2', {}, t('end.balance')),
     h('div', { class: 'counters endc' },
       tile(t('end.years'), yearsPlayed, mine.destroyedYear ? t('end.destroyedIn', { y: mine.destroyedYear }) : t('end.toEnd')),
-      tile(t('end.landEnd'), `${fmt(me.territory)} km²`, t('end.peakLand', { km: fmt(mine.peakTerritory), y: mine.peakTerritoryYear || '—' }), 'c-land'),
+      tile(t('end.landEnd'), `${fmt(me.territory)} km²`, t('end.peakLand', { km: fmt(mine.peakTerritory), y: mine.peakTerritoryYear || '-' }), 'c-land'),
       tile(t('end.peakPop'), fmt(mine.peakPop), mine.peakPopYear ? t('w.yearN', { y: mine.peakPopYear }) : ''),
       tile(t('end.peakArmy'), fmt(mine.peakSoldiers), mine.peakSoldiersYear ? t('w.yearN', { y: mine.peakSoldiersYear }) : '', 'c-mil'),
       tile(t('end.harvest'), `${fmt(totalHarvest)} t`, t('end.harvestSub')),
       tile(t('end.sciSum'), bestLevels.reduce((a, x) => a + x, 0), bestLevels.join(' · '), 'c-sci'),
       tile(t('w.battles'), fought, t('end.battles', { w: mine.battlesWon, l: mine.battlesLost, d: mine.battlesDrawn })),
-      tile(t('w.battleRate'), fought ? `${Math.round(mine.battlesWon / fought * 100)}%` : '—', t('end.attDef', { a: mine.attacks, d: mine.defences })),
+      tile(t('w.battleRate'), fought ? `${Math.round(mine.battlesWon / fought * 100)}%` : '-', t('end.attDef', { a: mine.attacks, d: mine.defences })),
       tile(t('end.landWon'), `${fmt(mine.landWon)} km²`, t('end.landLost', { km: fmt(mine.landLost) }), 'c-land'),
       tile(t('end.ownLosses'), fmt(mine.soldiersLost), t('end.enemies', { n: fmt(mine.enemiesKilled) }), 'c-mil'),
       tile(t('w.destroyed'), me.destroyed),
-      tile(t('end.biggest'), mine.biggestBattle ? fmt(mine.biggestBattle) : '—', mine.biggestBattle ? t('end.biggestSub', { y: mine.biggestBattleYear }) : t('end.noBattles'))));
+      tile(t('end.biggest'), mine.biggestBattle ? fmt(mine.biggestBattle) : '-', mine.biggestBattle ? t('end.biggestSub', { y: mine.biggestBattleYear }) : t('end.noBattles'))));
 
   // --- development charts (like the classic "development graphs": parameter + which countries)
   const chart = makeChart();
@@ -1405,7 +1405,7 @@ function inviteSheet() {
   setTimeout(() => inp.focus(), 0);
 }
 
-// ------------------------------------------------------------------ profil gracza i statystyki międzypartyjne
+// ------------------------------------------------------------------ player profile and statistics across games
 async function profileScreen(nick?: string) {
   document.body.className = '';
   closeGame();
@@ -1431,20 +1431,20 @@ async function profileScreen(nick?: string) {
       h('div', { class: 'counters six' },
         k(t('prof.played'), pr.finished, '', t('prof.playedTitle')),
         k(t('prof.wins'), pr.won, 'c-land'), k(t('prof.losses'), pr.lost, 'c-mil'), k(t('prof.draws'), pr.draw),
-        k(t('prof.rate'), pr.finished ? pct(pr.winRate) : '—', pr.winRate >= 0.5 ? 'c-land' : ''),
-        k(t('prof.best'), pr.bestScore ? fmt(pr.bestScore) : '—', 'c-accent', t('prof.bestTitle')))),
+        k(t('prof.rate'), pr.finished ? pct(pr.winRate) : '-', pr.winRate >= 0.5 ? 'c-land' : ''),
+        k(t('prof.best'), pr.bestScore ? fmt(pr.bestScore) : '-', 'c-accent', t('prof.bestTitle')))),
     h('div', { class: 'grid2' },
       h('section', { class: 'card' }, h('h2', {}, t('prof.war')),
         h('div', { class: 'kv' },
           h('span', {}, t('prof.battles')), h('span', {}, `${fmt(pr.battlesWon)} / ${fmt(pr.battlesLost)}`),
-          h('span', {}, t('w.battleRate')), h('span', {}, bw ? pct(pr.battlesWon / bw) : '—'),
+          h('span', {}, t('w.battleRate')), h('span', {}, bw ? pct(pr.battlesWon / bw) : '-'),
           h('span', {}, t('prof.landWon')), h('span', { class: 'good' }, `${fmt(pr.landWon)} km²`),
           h('span', {}, t('prof.landLost')), h('span', { class: 'bad' }, `${fmt(pr.landLost)} km²`),
           h('span', {}, t('w.destroyed')), h('span', {}, fmt(pr.destroyed)))),
       h('section', { class: 'card' }, h('h2', {}, t('prof.records')),
         h('div', { class: 'kv' },
-          h('span', {}, t('prof.fastest')), h('span', {}, pr.fastestWin ? t('w.yearN', { y: pr.fastestWin }) : '—'),
-          h('span', {}, t('prof.avgYear')), h('span', {}, pr.avgWinYear ? t('w.yearN', { y: Math.round(pr.avgWinYear) }) : '—'),
+          h('span', {}, t('prof.fastest')), h('span', {}, pr.fastestWin ? t('w.yearN', { y: pr.fastestWin }) : '-'),
+          h('span', {}, t('prof.avgYear')), h('span', {}, pr.avgWinYear ? t('w.yearN', { y: Math.round(pr.avgWinYear) }) : '-'),
           h('span', {}, t('prof.multi')), h('span', {}, fmt(pr.multiplayer)),
           h('span', {}, t('prof.allGames')), h('span', {}, fmt(pr.gamesJoined)))),
       h('section', { class: 'card' }, h('h2', {}, t('prof.bySize')),
@@ -1465,7 +1465,7 @@ function rankOf(p: Profile) {
   return t('rank.' + (pts >= 60 ? 5 : pts >= 30 ? 4 : pts >= 15 ? 3 : pts >= 6 ? 2 : pts >= 2 ? 1 : 0));
 }
 
-// ------------------------------------------------------------------ menu (hamburger w nagłówku)
+// ------------------------------------------------------------------ menu (hamburger in the header)
 function menuButton() {
   const wrap = h('div', { class: 'menu' });
   const panel = h('div', { class: 'menu-panel', role: 'menu', hidden: true },

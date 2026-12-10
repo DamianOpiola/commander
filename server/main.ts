@@ -2,16 +2,16 @@
 // All game data lives here (SQLite), the browser only shows it. Bundled by esbuild into dist-server/.
 // Run: node server.mjs [port] [host]
 // Invitations (sign-up codes): node server.mjs invite new ["note"] [days] | invite list | invite revoke <id>
-// Games (admin, for engine work): node server.mjs games            – list games (id, status, year, countries, owner, players)
-//                                 node server.mjs export <gameId> [--json] – analysis table of all countries, or the full state as JSON
+// Games (admin, for engine work): node server.mjs games            list games (id, status, year, countries, owner, players)
+//                                 node server.mjs export <gameId> [--json]  analysis table of all countries, or the full state as JSON
 // Environment:
 //   COMMANDER_DB            sqlite file (default ./data/commander.db)
-//   COMMANDER_REGISTRATION  open (default) | invite – new accounts only with a one-time invitation code
+//   COMMANDER_REGISTRATION  open (default) | invite: new accounts only with a one-time invitation code
 //   COMMANDER_TRUST_PROXY   1 = behind a reverse proxy (Caddy): client IP from X-Forwarded-For
 //   COMMANDER_COOKIE_SECURE 1 = session cookie only over HTTPS
 //   COMMANDER_NOINDEX       1 = ask search engines not to index the site (before the public launch)
 //   COMMANDER_DEBUG         1 = allow the test panel ("debug" command, single-player games only); off by default
-//   COMMANDER_PUBLIC_URL    e.g. https://commander.example.dev – used to print invitation links
+//   COMMANDER_PUBLIC_URL    e.g. https://commander.example.dev, used to print invitation links
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -104,7 +104,7 @@ function limited(ip: string) {
 }
 
 // ------------------------------------------------------------------ sign-up codes (invitation-only registration)
-// The code itself is never stored – only its SHA-256. It is shown once, when created.
+// The code itself is never stored, only its SHA-256. It is shown once, when created.
 const codeHash = (code: string) => crypto.createHash('sha256').update(code).digest('hex');
 function createSignupCode(note: string, days: number) {
   const code = crypto.randomBytes(18).toString('base64url');
