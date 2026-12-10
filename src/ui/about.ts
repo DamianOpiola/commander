@@ -36,9 +36,6 @@ Download the original (Windows): ${ext('https://soub.itch.io/general-46', 'soub.
 
 <h3>This version</h3>
 ${me}
-<p>Written from scratch in TypeScript. It contains no files, graphics or texts of the original.
-A few parts that could not be reproduced exactly are filled in with assumptions,
-and the computer difficulty levels are an addition of this version.</p>
 </div>`;
   return `
 <div class="help about">
@@ -62,8 +59,5 @@ Oryginał do pobrania (Windows): ${ext('https://soub.itch.io/general-46', 'soub.
 
 <h3>Ta wersja</h3>
 ${me}
-<p>Napisana od nowa w TypeScripcie. Nie zawiera plików, grafiki ani tekstów oryginału.
-Kilka elementów, których nie udało się dokładnie odtworzyć, jest uzupełnionych założeniami,
-a poziomy trudności komputera są dodatkiem tej wersji.</p>
 </div>`;
 }
