@@ -3,6 +3,7 @@
 // so both stay identical. Every command acts only on the country of the given player.
 import { Game } from './index';
 import * as eco from './economy';
+import { enc } from '../i18n';
 import type { Country, GameState, General, Order } from './types';
 
 export type Command =
@@ -28,41 +29,41 @@ const ORDERS_OK: Order[] = ['defence', 'attack', 'rest', 'study', 'train'];
 export function applyCommand(state: GameState, cid: number, cmd: Command): CmdResult {
   const g = new Game(state, cid);
   const me = g.me;
-  if (!me || !me.alive || !me.human) return { ok: false, error: 'To państwo nie jest pod twoim dowództwem.' };
-  if (state.over) return { ok: false, error: 'Partia jest zakończona.' };
+  if (!me || !me.alive || !me.human) return { ok: false, error: enc('err.notYours') };
+  if (state.over) return { ok: false, error: enc('err.gameOver') };
   const res = (r: { ok: boolean; error?: string } | string | null): CmdResult =>
     typeof r === 'string' ? { ok: false, error: r } : r === null ? { ok: true } : (r.ok ? { ok: true } : { ok: false, error: r.error });
   switch (cmd?.t) {
     case 'sow': return res(eco.sow(me, num(cmd.n)));
     case 'sell': return res(eco.sellGrain(me, num(cmd.n)));
     case 'buy': return res(eco.buyGrain(me, num(cmd.n)));
-    case 'hire': return cmd.who === 'sci' || cmd.who === 'sold' ? res(eco.hire(me, cmd.who, num(cmd.n))) : { ok: false, error: 'zły rodzaj' };
-    case 'dismiss': return cmd.who === 'sci' || cmd.who === 'sold' ? res(eco.dismiss(me, cmd.who, num(cmd.n), g.barracks())) : { ok: false, error: 'zły rodzaj' };
-    case 'sci': return num(cmd.s, 0, 5) === cmd.s ? res(eco.setScienceWorkers(me, cmd.s, num(cmd.n))) : { ok: false, error: 'zła nauka' };
+    case 'hire': return cmd.who === 'sci' || cmd.who === 'sold' ? res(eco.hire(me, cmd.who, num(cmd.n))) : { ok: false, error: enc('err.badKind') };
+    case 'dismiss': return cmd.who === 'sci' || cmd.who === 'sold' ? res(eco.dismiss(me, cmd.who, num(cmd.n), g.barracks())) : { ok: false, error: enc('err.badKind') };
+    case 'sci': return num(cmd.s, 0, 5) === cmd.s ? res(eco.setScienceWorkers(me, cmd.s, num(cmd.n))) : { ok: false, error: enc('err.badScience') };
     case 'auto':
       if (cmd.autoSow !== undefined) me.autoSow = !!cmd.autoSow;
       if (cmd.autoSowPct !== undefined) me.autoSowPct = num(cmd.autoSowPct, 0, 100);
       if (cmd.virtualMoney !== undefined) me.virtualMoney = !!cmd.virtualMoney;
       return { ok: true };
     case 'order':
-      if (!ORDERS_OK.includes(cmd.order)) return { ok: false, error: 'zły rozkaz' };
+      if (!ORDERS_OK.includes(cmd.order)) return { ok: false, error: enc('err.badOrder') };
       return res(g.setOrder(num(cmd.gid), cmd.order, num(cmd.target), num(cmd.army)));
     case 'hireGen': {
       const p = cmd.p ?? ({} as any);
       return res(g.hireGeneral({ name: typeof p.name === 'string' ? p.name.slice(0, 20) : undefined, age: num(p.age), skill: num(p.skill), wit: num(p.wit), speed: num(p.speed) }));
     }
     case 'fireGen':
-      if (!state.generals.some((x) => x.id === cmd.gid && x.owner === me.id)) return { ok: false, error: 'Nie ma takiego dowódcy.' };
+      if (!state.generals.some((x) => x.id === cmd.gid && x.owner === me.id)) return { ok: false, error: enc('err.noCommander') };
       g.dismissGeneral(cmd.gid); return { ok: true };
     case 'debug': {
       const c = cmd.country;
-      if (!c || c.id !== me.id) return { ok: false, error: 'zły kraj' };
+      if (!c || c.id !== me.id) return { ok: false, error: enc('err.badCountry') };
       state.countries[me.id] = { ...c, id: me.id, human: true, alive: me.alive, name: me.name, color: me.color };
       const mine = (cmd.generals ?? []).filter((x) => x && x.owner === me.id);
       state.generals = [...state.generals.filter((x) => x.owner !== me.id), ...mine];
       return { ok: true };
     }
-    default: return { ok: false, error: 'Nieznane polecenie.' };
+    default: return { ok: false, error: enc('err.unknownCmd') };
   }
 }
 

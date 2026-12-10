@@ -68,7 +68,9 @@ export interface Country {
   aiMem: Record<string, number>;   // free-form AI memory
 }
 
-export interface Message { country: number; text: string; kind?: 'good' | 'bad' | 'info' | 'battle' }
+/** A report line. `key`/`params` (i18n, see src/i18n) are rendered in the reader's language; `text` is the Polish
+ *  rendering kept for older saved games that have no key. */
+export interface Message { country: number; text: string; kind?: 'good' | 'bad' | 'info' | 'battle'; key?: string; params?: Record<string, string | number> }
 
 export interface BattleRound { round: number; actor: 'att' | 'def'; order: number; att: number; def: number; attMorale: number; defMorale: number }
 

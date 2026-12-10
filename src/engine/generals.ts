@@ -4,6 +4,8 @@ import { dRound, ipow, trunc } from './numeric';
 import { RngState, randFloat, randInt } from './rng';
 import { Country, GameState, General, Message } from './types';
 import { payWithVirtual, spendable } from './economy';
+import { enc } from '../i18n';
+import { mkMsg } from './msg';
 
 export const GEN_AGE = [15, 60] as const;
 export const GEN_SKILL = [1, 30] as const;
@@ -49,9 +51,9 @@ export function neighbourCount(state: GameState, cid: number, nbs: (c: number) =
 
 export function canHireGeneral(state: GameState, c: Country, borders: number): string | null {
   const have = generalsOf(state, c.id).length;
-  if (have >= state.maxGenerals) return `Maksymalna liczba dowódców: ${state.maxGenerals}.`;
+  if (have >= state.maxGenerals) return enc('err.maxCommanders', { n: state.maxGenerals });
   if (borders + state.genBorderBonus <= have)
-    return 'Chcesz mieć zbyt wielu dowódców przy zbyt małej liczbie granic. Zwiększ liczbę granic albo poprzestań na tym, co masz.';
+    return enc('err.tooFewBorders');
   return null;
 }
 
@@ -64,7 +66,7 @@ export function hireGeneral(state: GameState, c: Country, borders: number,
   const wit = clampInt(p.wit, GEN_WIT[0], GEN_WIT[1]);
   const speed = clampInt(p.speed, GEN_SPEED[0], GEN_SPEED[1]);
   const cost = generalCost(state, age, skill, wit, speed);
-  if (!payWithVirtual(c, cost)) return 'Nie masz dość pieniędzy na ten zakup.';
+  if (!payWithVirtual(c, cost)) return enc('err.cantAfford');
   const id = state.nextGeneralId++;
   const name = (p.name && p.name.trim()) ? p.name.trim().slice(0, 20) : defaultName(state, id);
   state.generals.push({
@@ -109,7 +111,7 @@ export function processGeneralsBeforeBattle(state: GameState, out: Message[]): G
     if (g.age > g.deathAge) {
       if (state.settings.deadAfterMove) g.dying = true;
       else {
-        out.push({ country: g.owner, text: `Twój dowódca ${g.name} zmarł ze starości.`, kind: 'bad' });
+        out.push(mkMsg(g.owner, 'msg.cmdDiedAge', { name: g.name }, 'bad'));
         dead.add(g.id); continue;
       }
     }
@@ -133,9 +135,7 @@ export function processGeneralsAfterBattle(state: GameState, out: Message[]): vo
   const keep: General[] = [];
   for (const g of state.generals) {
     if (g.dying) {
-      out.push({ country: g.owner, text: g.order === 'attack'
-        ? `Twój dowódca ${g.name} zmarł od ran odniesionych w bitwie.`
-        : `Twój dowódca ${g.name} zmarł ze starości.`, kind: 'bad' });
+      out.push(mkMsg(g.owner, g.order === 'attack' ? 'msg.cmdDiedWounds' : 'msg.cmdDiedAge', { name: g.name }, 'bad'));
       continue;
     }
     keep.push(g);
