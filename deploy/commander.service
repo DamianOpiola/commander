@@ -1,0 +1,23 @@
+# /etc/systemd/system/commander.service
+[Unit]
+Description=Commander – serwer gry
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=commander
+Group=commander
+WorkingDirectory=/opt/commander
+EnvironmentFile=/etc/commander.env
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning /opt/commander/server.mjs 8090 127.0.0.1
+Restart=always
+RestartSec=3
+# zabezpieczenia: proces widzi system tylko do odczytu, pisze wyłącznie do bazy
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/commander
+
+[Install]
+WantedBy=multi-user.target

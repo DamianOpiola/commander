@@ -1,0 +1,22 @@
+# dependencies and build output
+node_modules/
+dist/
+dist-server/
+
+# local data (SQLite database with accounts and games) – never commit
+data/
+*.db
+*.db-shm
+*.db-wal
+
+# local test artefacts
+shots/
+test-results/
+playwright-report/
+*.log
+
+# editors / OS
+.DS_Store
+.vscode/
+.idea/
+*.swp

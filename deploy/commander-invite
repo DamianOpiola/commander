@@ -1,0 +1,11 @@
+#!/bin/sh
+# /usr/local/bin/commander-invite – zaproszenia do gry (jednorazowe kody rejestracji)
+#   sudo commander-invite new "Dmitry" 30   → nowy link ważny 30 dni
+#   sudo commander-invite list              → lista zaproszeń
+#   sudo commander-invite revoke 3          → cofnij niewykorzystane zaproszenie #3
+# Uruchamiany przez root (sudo); przechodzi na użytkownika commander z zachowaniem ustawień z /etc/commander.env
+# (setpriv zamiast sudo -E, którego sudo-rs w Ubuntu 26.04 nie obsługuje).
+set -e
+set -a; . /etc/commander.env; set +a
+cd /opt/commander
+exec setpriv --reuid=commander --regid=commander --init-groups /usr/bin/node --disable-warning=ExperimentalWarning /opt/commander/server.mjs invite "$@"
