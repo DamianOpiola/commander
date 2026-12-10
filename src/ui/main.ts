@@ -14,7 +14,7 @@ import { threatLevel, THREAT_LABEL, type Threat, type ThreatLevel } from './thre
 import { DEBUG, debugPanel } from './debug';
 import { applyCommand, type Command } from '../engine/commands';
 import { api, ApiError, type GameListItem, type PlayerView, type Profile, type Invite } from './api';
-import { t, tx, getLang, setLang, detectLang, properName as pn, type Params } from '../i18n';
+import { t, tx, getLang, setLang, detectLang, properName as pn, type Params, type Lang } from '../i18n';
 
 setLang(detectLang());   // language first: saved choice, otherwise the browser language
 
@@ -1468,23 +1468,31 @@ function rankOf(p: Profile) {
 // ------------------------------------------------------------------ menu (hamburger in the header)
 function menuButton() {
   const wrap = h('div', { class: 'menu' });
+  const item = (icon: IconName, label: string, onclick: () => unknown, cls = '') =>
+    h('button', { role: 'menuitem', class: cls, onclick }, ic(icon), label);
+  const other: Lang = getLang() === 'pl' ? 'en' : 'pl';
   const panel = h('div', { class: 'menu-panel', role: 'menu', hidden: true },
-    h('div', { class: 'lbl' }, t('menu.lbl')),
-    h('button', { role: 'menuitem', onclick: async () => { close(); await flush(); toast(t('menu.saved')); } }, ic('save'), t('menu.save')),
-    h('button', { role: 'menuitem', onclick: () => { close(); inviteSheet(); } }, ic('flag'), t('menu.invite')),
-    h('button', { role: 'menuitem', onclick: () => { close(); showHelp(); } }, ic('book'), t('menu.rules')),
-    h('button', { role: 'menuitem', onclick: () => { close(); showAbout(); } }, ic('star'), t('ui.about')),
-    h('button', { role: 'menuitem', lang: getLang() === 'pl' ? 'en' : 'pl', onclick: async () => { close(); await flush().catch(() => { /* resent after reload is not possible; ignore */ }); switchLang(); } }, ic('world'), t('lang.switch')),
-    installButton(),
-    h('button', { role: 'menuitem', onclick: () => { close(); closeGame(); lobby(); } }, ic('menu'), t('ui.myGames')),
-    h('button', { role: 'menuitem', onclick: () => { close(); closeGame(); profileScreen(); } }, ic('trophy'), t('menu.profile')),
-    h('button', { role: 'menuitem', onclick: async () => {
+    h('div', { class: 'lbl' }, t('menu.game')),
+    h('div', { class: 'menu-row' },
+      item('save', t('menu.save'), async () => { close(); await flush(); toast(t('menu.saved')); }),
+      item('flag', t('menu.inviteShort'), () => { close(); inviteSheet(); })),
+    item('book', t('menu.rules'), () => { close(); showHelp(); }),
+    item('close', t('ui.leave'), async () => {
       close();
       if (!confirm(players.length > 1 ? t('menu.leaveMulti') : t('menu.leaveSolo'))) return;
       try { await flush(); await api.leave(gameId); toast(t('menu.left')); } catch (e) { toast(errMsg(e), 'bad'); }
       closeGame(); lobby();
-    } }, ic('close'), t('ui.leave')),
-    h('button', { role: 'menuitem', onclick: async () => { close(); await logout(); } }, ic('close'), t('menu.logout', { nick: myNick })),
+    }, 'danger'),
+    h('div', { class: 'lbl' }, t('menu.account', { nick: myNick })),
+    item('menu', t('ui.myGames'), () => { close(); closeGame(); lobby(); }),
+    item('trophy', t('menu.profile'), () => { close(); closeGame(); profileScreen(); }),
+    installButton(),
+    h('div', { class: 'menu-foot' },
+      h('button', { role: 'menuitem', class: 'small', onclick: () => { close(); showAbout(); } }, ic('star', 14), t('ui.about')),
+      h('button', { role: 'menuitem', class: 'small lang', lang: other, 'aria-label': t('lang.switch'), title: t('lang.switch'),
+        onclick: async () => { close(); await flush().catch(() => { /* reload anyway */ }); switchLang(); } },
+        h('span', { class: getLang() === 'pl' ? 'on' : '' }, 'PL'), h('span', { class: getLang() === 'en' ? 'on' : '' }, 'EN')),
+      h('button', { role: 'menuitem', class: 'small', onclick: async () => { close(); await logout(); } }, ic('go', 14), t('menu.logoutShort'))),
     h('p', { class: 'hint hide-sm' }, t('menu.keys'))) as HTMLElement;
   const btn = h('button', { class: 'burger', 'aria-label': t('menu.aria'), 'aria-haspopup': 'menu', 'aria-expanded': 'false', title: t('menu.title'),
     onclick: (e: Event) => { e.stopPropagation(); panel.hidden ? open() : close(); } }, ic('menu', 20)) as HTMLButtonElement;

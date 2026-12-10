@@ -666,7 +666,6 @@ export const uiEn: Translation<typeof uiPl> = {
   'rank.5': 'Marshal',
 
   // menu
-  'menu.lbl': 'Office',
   'menu.saved': 'Saved on the server.',
   'menu.save': 'Save',
   'menu.invite': 'Invite a player',
@@ -675,7 +674,10 @@ export const uiEn: Translation<typeof uiPl> = {
   'menu.leaveMulti': 'Leave the game? The computer will take over your country and the game will be recorded in your profile as left.',
   'menu.leaveSolo': 'Leave and end this game? It will be recorded in your profile as left.',
   'menu.left': 'You have left the game.',
-  'menu.logout': 'Log out ({nick})',
+  'menu.game': 'This game',
+  'menu.account': 'Account: {nick}',
+  'menu.inviteShort': 'Invite',
+  'menu.logoutShort': 'Log out',
   'menu.keys': 'Keys: 1–4 tabs, Ctrl+Enter end turn.',
   'menu.aria': 'Menu',
   'menu.title': 'Office: save, rules, menu',
