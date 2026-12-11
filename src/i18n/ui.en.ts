@@ -44,6 +44,7 @@ export const uiEn: Translation<typeof uiPl> = {
   'ui.leave': 'Leave game',
   'ui.profile': 'Profile',
   'ui.about': 'About',
+  'ui.privacy': 'Privacy',
   'ui.logout': 'Log out',
   'ui.loading': 'Loading…',
   'ui.pickCountry': 'Choose a country',

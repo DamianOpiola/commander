@@ -46,6 +46,7 @@ export const uiPl = {
   'ui.leave': 'Opuść partię',
   'ui.profile': 'Profil',
   'ui.about': 'O grze',
+  'ui.privacy': 'Prywatność',
   'ui.logout': 'Wyloguj',
   'ui.loading': 'Ładuję…',
   'ui.pickCountry': 'Wybierz państwo',
