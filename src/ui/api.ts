@@ -41,6 +41,7 @@ export const api = {
   register: (nick: string, password: string, code = '') => call<{ nick: string }>('POST', '/api/register', { nick, password, code }),
   login: (nick: string, password: string) => call<{ nick: string }>('POST', '/api/login', { nick, password }),
   logout: () => call<{ ok: true }>('POST', '/api/logout', {}),
+  deleteAccount: (confirm: string) => call<{ ok: true }>('POST', '/api/account/delete', { confirm }),
   savePrefs: (prefs: Partial<GameSettings>) => call<{ ok: true }>('POST', '/api/prefs', { prefs }),
   profile: (nick?: string) => call<Profile>('GET', nick ? `/api/profile/${encodeURIComponent(nick)}` : '/api/profile'),
   games: () => call<GameListItem[]>('GET', '/api/games'),

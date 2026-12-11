@@ -263,6 +263,41 @@ function processTurn(gid: number) {
   }
   saveGame(gid, st, true);
 }
+/** Delete an account and everything tied to it. In running games the computer takes over the
+ *  player's country; games the player created pass to another player or are removed. */
+function deleteAccount(uid: number) {
+  const touched: number[] = [];
+  db.exec('BEGIN');
+  try {
+    for (const p of q('SELECT * FROM players WHERE user_id = ? AND left_at IS NULL').all(uid) as unknown as PlayerRow[]) {
+      const g = getGame(p.game_id);
+      if (!g) continue;
+      if (g.status === 'running') {
+        const st = JSON.parse(g.state) as GameState;
+        const c0 = st.countries[p.country];
+        if (c0?.alive) { c0.human = false; st.messages.push(mkMsg(0, 'msg.accountDeleted', { country: c0.name })); }
+        saveGame(g.id, st, true);
+      }
+      touched.push(g.id);
+    }
+    q('DELETE FROM players WHERE user_id = ?').run(uid);
+    q('DELETE FROM invites WHERE from_user = ? OR to_user = ?').run(uid, uid);
+    q('DELETE FROM results WHERE user_id = ?').run(uid);
+    q('UPDATE signup_codes SET used_by = NULL WHERE used_by = ?').run(uid);
+    for (const g of q('SELECT id FROM games WHERE owner = ?').all(uid) as { id: number }[]) {
+      const heir = q('SELECT user_id FROM players WHERE game_id = ? ORDER BY left_at IS NOT NULL, joined LIMIT 1').get(g.id) as { user_id: number } | undefined;
+      if (heir) q('UPDATE games SET owner = ? WHERE id = ?').run(heir.user_id, g.id);
+      else q('DELETE FROM games WHERE id = ?').run(g.id);   // players and invites go with it
+    }
+    q('DELETE FROM users WHERE id = ?').run(uid);             // sessions go with it
+    db.exec('COMMIT');
+  } catch (e) { db.exec('ROLLBACK'); throw e; }
+  for (const gid of touched) {
+    if (!getGame(gid)) continue;
+    if (!activePlayers(gid).length) q(`UPDATE games SET status = CASE WHEN status = 'over' THEN status ELSE 'abandoned' END WHERE id = ?`).run(gid);
+    else maybeProcess(gid);
+  }
+}
 /** Process the turn if all living, present humans are ready. */
 function maybeProcess(gid: number) {
   const row = getGame(gid);
@@ -371,6 +406,13 @@ async function api(c: Ctx): Promise<unknown> {
     const u = q('SELECT id FROM users WHERE nick = ?').get(decodeURIComponent(b)) as any;
     if (!u) fail(404, 'srv.noPlayer');
     return profile(u.id);
+  }
+  if (a === 'account' && b === 'delete' && M === 'POST') {
+    const u = need(c);
+    if (String(c.body.confirm ?? '').trim().toLowerCase() !== u.nick.toLowerCase()) fail(400, 'srv.confirmNick');
+    deleteAccount(u.id);
+    c.res.setHeader('Set-Cookie', `${COOKIE}=; ${COOKIE_ATTRS}; Max-Age=0`);
+    return { ok: true };
   }
   // --- invitations
   if (a === 'invites') {

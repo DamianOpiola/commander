@@ -38,6 +38,7 @@ export const gamePl = {
   'msg.destroyed': 'Państwo {name} zostało zniszczone!',
   'msg.welcome': 'Witaj, {nick}! Obejmujesz dowództwo: {country}. Zacznij od zasiewu i naukowców.',
   'msg.playerLeft': '{nick} opuścił partię – państwo {country} przejmuje komputer.',
+  'msg.accountDeleted': 'Jeden z graczy usunął konto – państwo {country} przejmuje komputer.',
 
   // ---- engine and command errors
   'err.noMoney': 'Za mało pieniędzy.',
@@ -74,6 +75,7 @@ export const gamePl = {
   'srv.login': 'Zaloguj się.',
   'srv.rateLimit': 'Za dużo prób – odczekaj minutę.',
   'srv.busy': 'Serwer jeszcze liczy poprzednie zapytanie.',
+  'srv.confirmNick': 'Wpisz dokładnie swój nick, żeby potwierdzić.',
   'srv.badForecast': 'Prognoza wymaga dowódcy z rozkazem ataku.',
   'srv.inviteOnly': 'Konta można na razie zakładać tylko z zaproszeniem. Ten kod jest nieprawidłowy, wykorzystany albo wygasł.',
   'srv.badNick': 'Nick: 3–20 znaków, litery, cyfry, _ lub -.',

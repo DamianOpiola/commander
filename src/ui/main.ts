@@ -1465,7 +1465,30 @@ async function profileScreen(nick?: string) {
           h('div', { class: 'grow' }, h('b', {}, pn(r.country)), h('div', { class: 'hint' }, t('prof.recentInfo', { y: r.year, km: fmt(r.territory), n: r.n }) + (r.humans > 1 ? t('prof.humans', { n: r.humans }) : ''))),
           r.score ? h('span', { class: 'tag' }, t('prof.pts', { n: fmt(r.score) })) : null)))
           : h('p', { class: 'hint' }, t('prof.recentEmpty')))),
-    h('section', { class: 'card flat' }, h('h2', {}, t('prof.other')), h('div', { class: 'row' }, search, h('button', { onclick: () => search.value.trim() && profileScreen(search.value.trim()) }, t('prof.show')))));
+    h('section', { class: 'card flat' }, h('h2', {}, t('prof.other')), h('div', { class: 'row' }, search, h('button', { onclick: () => search.value.trim() && profileScreen(search.value.trim()) }, t('prof.show')))),
+    !nick || nick.toLowerCase() === myNick.toLowerCase()
+      ? h('section', { class: 'card flat danger-zone' }, h('h2', {}, t('del.title')), h('p', { class: 'hint' }, t('del.lead')),
+        h('div', { class: 'row' }, h('button', { class: 'small danger', onclick: () => deleteAccountSheet(pr.nick) }, ic('alert', 15), t('del.button'))))
+      : '');
+}
+/** Account deletion: confirmed by typing the nick. */
+function deleteAccountSheet(nick: string) {
+  const input = h('input', { type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: false, maxlength: 20, 'aria-label': t('del.typeNick', { nick }) }) as HTMLInputElement;
+  const err = h('p', { class: 'bad', hidden: true });
+  const go = h('button', { class: 'danger', disabled: true, onclick: async () => {
+    go.disabled = true;
+    try {
+      await api.deleteAccount(input.value);
+      close(); myNick = ''; prefsCache = {}; authScreen(); toast(t('del.done'));
+    } catch (e) { err.textContent = errMsg(e); err.hidden = false; go.disabled = false; }
+  } }, ic('alert', 16), t('del.confirm')) as HTMLButtonElement;
+  input.oninput = () => { go.disabled = input.value.trim().toLowerCase() !== nick.toLowerCase(); };
+  const close = sheet(h('div', { class: 'stack' },
+    h('h2', {}, t('del.title')),
+    h('p', {}, t('del.what')),
+    h('label', { class: 'stack' }, h('span', {}, t('del.typeNick', { nick })), input),
+    err, h('div', { class: 'row' }, go)));
+  setTimeout(() => input.focus(), 50);
 }
 function rankOf(p: Profile) {
   const pts = p.won * 3 + p.draw + Math.floor(p.battlesWon / 10) + p.destroyed;

@@ -125,5 +125,29 @@ ok((await A('POST', `/api/games/${g1.id}/ready`, {})).processed === true, 'A alo
 // logout
 await A('POST', '/api/logout', {});
 ok((await A('GET', '/api/me')).code === 401, 'logout');
+// account deletion: C plays alone and in D's game, then deletes the account
+{
+  const C = client(), D = client();
+  const nC = 'cyd' + Date.now() % 100000, nD = 'dan' + Date.now() % 100000;
+  await C('POST', '/api/register', { nick: nC, password: 'tajne789' });
+  await D('POST', '/api/register', { nick: nD, password: 'tajne012' });
+  const solo = await C('POST', '/api/games', { settings: { nCountries: 5, mapSize: 50 }, seed: 5, country: 1 });
+  const shared = await D('POST', '/api/games', { settings: { nCountries: 5, mapSize: 50 }, seed: 6, country: 1 });
+  await D('POST', `/api/games/${shared.id}/invite`, { nick: nC });
+  const inv = (await C('GET', '/api/invites'))[0];
+  const free = (await C('GET', `/api/invites/${inv.id}`)).state.countries.find((c) => c && c.alive && !c.human).id;
+  ok((await C('POST', `/api/invites/${inv.id}/accept`, { country: free })).game === shared.id, 'C joins D game');
+  ok((await C('POST', '/api/account/delete', { confirm: 'zly-nick' })).code === 400, 'delete with a wrong nick -> 400');
+  ok((await C('GET', '/api/me')).nick === nC, 'account still there after a wrong confirmation');
+  ok((await C('POST', '/api/account/delete', { confirm: nC.toUpperCase() })).ok, 'delete with own nick (any case)');
+  ok((await C('GET', '/api/me')).code === 401, 'session gone after deletion');
+  ok((await X('POST', '/api/login', { nick: nC, password: 'tajne789' })).code === 401, 'cannot log in to a deleted account');
+  ok((await D('GET', `/api/profile/${nC}`)).code === 404, 'deleted profile is gone');
+  const sv = await D('GET', `/api/games/${shared.id}`);
+  ok(!sv.state.countries[free].human && sv.players.length === 1, 'D game goes on, the computer took over C country');
+  ok((await D('POST', `/api/games/${shared.id}/ready`, {})).processed === true, 'D alone -> turns run');
+  ok((await D('GET', `/api/games/${solo.id}`)).code === 404, 'C solo game removed');
+  ok((await C('POST', '/api/register', { nick: nC, password: 'nowe-haslo' })).code === 200, 'the nick is free again');
+}
 console.log(fails ? `API FAILED (${fails})` : 'API OK');
 process.exit(fails ? 1 : 0);

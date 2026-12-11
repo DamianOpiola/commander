@@ -87,10 +87,10 @@ There are no ads, no analytics and no third-party scripts.</p>
 <h3>Why and for how long</h3>
 <p>Data is processed to provide the account and the game (Art. 6(1)(b) GDPR) and to protect the service against
 password guessing (Art. 6(1)(f) GDPR). It is kept until the account is deleted; daily backups are kept for 7 days.
-The only other party with access is the server provider, OVHcloud.</p>
+The server is in Poland; the only other party with access to it is its provider, OVHcloud.</p>
 <h3>Your rights</h3>
-<p>You can ask for access to your data, its correction, deletion of the account, restriction of processing, a copy
-of your data, or object to processing: write to ${mail} from any address and give your nick.
+<p>You can delete your account yourself: Profile → Delete account. For access to your data, its correction, restriction
+of processing, a copy of your data, or to object to processing, write to ${mail} from any address and give your nick.
 You may also lodge a complaint with a data protection authority (in Poland: the President of UODO).</p>
 </div>`;
   return `
@@ -109,10 +109,10 @@ Nie ma reklam, analityki ani skryptów firm zewnętrznych.</p>
 <h3>Po co i jak długo</h3>
 <p>Dane są przetwarzane, żeby prowadzić konto i grę (art. 6 ust. 1 lit. b RODO) oraz chronić serwis przed
 zgadywaniem haseł (art. 6 ust. 1 lit. f RODO). Przechowuję je do usunięcia konta; codzienne kopie zapasowe są
-trzymane 7 dni. Dostęp do serwera ma poza mną tylko jego dostawca, OVHcloud.</p>
+trzymane 7 dni. Serwer znajduje się w Polsce; dostęp do niego ma poza mną tylko jego dostawca, OVHcloud.</p>
 <h3>Twoje prawa</h3>
-<p>Możesz zażądać dostępu do danych, ich poprawienia, usunięcia konta, ograniczenia przetwarzania, kopii danych
-albo wnieść sprzeciw: napisz na ${mail} z dowolnego adresu i podaj swój nick.
+<p>Konto usuniesz sam: Profil → Usuń konto. O dostęp do danych, ich poprawienie, ograniczenie przetwarzania, kopię danych
+albo sprzeciw poproś, pisząc na ${mail} z dowolnego adresu i podając swój nick.
 Możesz też złożyć skargę do Prezesa Urzędu Ochrony Danych Osobowych.</p>
 </div>`;
 }
