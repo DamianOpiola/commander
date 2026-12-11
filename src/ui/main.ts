@@ -58,7 +58,8 @@ const tn = (key: string, n: number, extra: Params = {}) => t(key, { n, s: fmt(n)
 /** Text of a report message: new games store key + params, old saves only the Polish text. */
 const msgText = (m: { text: string; key?: string; params?: Params }) => (m.key ? t(m.key, m.params) : m.text);
 function switchLang() { setLang(getLang() === 'pl' ? 'en' : 'pl'); location.reload(); }
-const langButton = () => h('button', { type: 'button', class: 'small ghost lang', lang: getLang() === 'pl' ? 'en' : 'pl', onclick: () => switchLang() }, ic('world', 14), t('lang.switch'));
+const langButton = () => h('button', { type: 'button', class: 'small ghost lang', lang: getLang() === 'pl' ? 'en' : 'pl', 'aria-label': t('lang.switch'), onclick: () => switchLang() },
+  ic('world', 14), h('span', { class: 'txt' }, t('lang.switch')), h('span', { class: 'code' }, getLang() === 'pl' ? 'EN' : 'PL'));
 function toast(text: string, kind: '' | 'bad' = '') {
   document.querySelectorAll('.toast').forEach((x) => x.remove());
   const d = h('div', { class: `toast ${kind}`, role: 'status' }, text);
@@ -359,10 +360,12 @@ function render() {
   const bal = eco.balance(me);
   const late = st.year >= 100;
   const header = h('header', { class: 'top' },
-    h('div', { class: 'brand' }, h('span', { class: 'flag', style: `background:${me.color}` }), h('span', { class: 'name' }, pn(me.name))),
+    h('div', { class: 'brand' }, ic('star', 18, 'c-accent'), h('span', { class: 'name' }, 'Commander')),
     h('div', { class: 'res' },
-      res(`year ${late ? 'late' : ''}`, 'clock', t('hdr.year'), h('span', {}, String(st.year), h('small', {}, `/${YEAR_LAST}`)), undefined,
-        late ? t('hdr.yearLate', { y: st.year, left: YEAR_LAST - st.year + 1 }) : t('hdr.yearTitle', { y: st.year, last: YEAR_LAST })),
+      h('span', { class: `r year ${late ? 'late' : ''}`,
+        title: `${pn(me.name)} · ${late ? t('hdr.yearLate', { y: st.year, left: YEAR_LAST - st.year + 1 }) : t('hdr.yearTitle', { y: st.year, last: YEAR_LAST })}` },
+        h('span', { class: 'flag', style: `background:${me.color}` }), h('span', { class: 'cname' }, pn(me.name)),
+        h('span', { class: 'lbl' }, t('hdr.year')), h('b', {}, h('span', {}, String(st.year), h('small', {}, `/${YEAR_LAST}`)))),
       res('money', 'money', t('money'), fmt(me.money), undefined, t('hdr.money', { v: fmt(me.money) })),
       res(`bal ${bal < 0 ? 'neg' : 'pos'}`, 'finance', t('hdr.balance'), `${signed(bal)}`, undefined,
         t('hdr.balanceTitle', { bal: signed(bal), harvest: fmt(eco.expectedHarvest(me)) })),
@@ -1313,9 +1316,10 @@ function topBar(active: 'lobby' | 'profile' | 'new') {
       h('button', { class: active === 'lobby' ? 'on' : '', onclick: () => lobby() }, ic('flag', 16), t('ui.myGames')),
       h('button', { class: active === 'profile' ? 'on' : '', onclick: () => profileScreen() }, ic('trophy', 16), t('ui.profile')),
       h('button', { class: active === 'new' ? 'on primary' : 'primary', onclick: () => startScreen() }, ic('world', 16), t('ui.newGame'))),
-    h('div', { class: 'hright' }, langButton(), h('button', { class: 'small ghost', onclick: () => showAbout() }, t('ui.about')),
-      h('span', { class: 'tag' }, ic('general', 13), myNick),
-      h('button', { class: 'small ghost', onclick: () => logout() }, t('ui.logout'))));
+    h('div', { class: 'hright' }, langButton(),
+      h('button', { class: 'small ghost', 'aria-label': t('ui.about'), title: t('ui.about'), onclick: () => showAbout() }, ic('book', 14), h('span', { class: 'txt' }, t('ui.about'))),
+      h('span', { class: 'tag nick' }, ic('general', 13), myNick),
+      h('button', { class: 'small ghost', 'aria-label': t('ui.logout'), title: t('ui.logout'), onclick: () => logout() }, ic('go', 14), h('span', { class: 'txt' }, t('ui.logout')))));
 }
 async function lobby() {
   document.body.className = '';
