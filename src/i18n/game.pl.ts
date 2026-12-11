@@ -73,6 +73,8 @@ export const gamePl = {
   'srv.unknownOp': 'Nieznana operacja.',
   'srv.login': 'Zaloguj się.',
   'srv.rateLimit': 'Za dużo prób – odczekaj minutę.',
+  'srv.busy': 'Serwer jeszcze liczy poprzednie zapytanie.',
+  'srv.badForecast': 'Prognoza wymaga dowódcy z rozkazem ataku.',
   'srv.inviteOnly': 'Konta można na razie zakładać tylko z zaproszeniem. Ten kod jest nieprawidłowy, wykorzystany albo wygasł.',
   'srv.badNick': 'Nick: 3–20 znaków, litery, cyfry, _ lub -.',
   'srv.shortPass': 'Hasło musi mieć co najmniej 6 znaków.',

@@ -5,6 +5,7 @@ import { Game } from './index';
 import * as eco from './economy';
 import { enc } from '../i18n';
 import type { Country, GameState, General, Order } from './types';
+import { rollDeathAge } from './generals';
 
 export type Command =
   | { t: 'sow'; n: number }
@@ -59,7 +60,11 @@ export function applyCommand(state: GameState, cid: number, cmd: Command): CmdRe
       const c = cmd.country;
       if (!c || c.id !== me.id) return { ok: false, error: enc('err.badCountry') };
       state.countries[me.id] = { ...c, id: me.id, human: true, alive: me.alive, name: me.name, color: me.color };
-      const mine = (cmd.generals ?? []).filter((x) => x && x.owner === me.id);
+      // the browser never sees a commander's death age (see view.ts): keep the server's value
+      const mine = (cmd.generals ?? []).filter((x) => x && x.owner === me.id).map((x) => {
+        const old = state.generals.find((o) => o.id === x.id && o.owner === me.id);
+        return { ...x, deathAge: old ? old.deathAge : x.deathAge || rollDeathAge(state.rng) };
+      });
       state.generals = [...state.generals.filter((x) => x.owner !== me.id), ...mine];
       return { ok: true };
     }

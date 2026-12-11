@@ -25,6 +25,8 @@ import { population } from '../src/engine/economy';
 import type { GameSettings, GameState } from '../src/engine/types';
 import { analysisText } from '../src/engine/analysis';
 import { mkMsg } from '../src/engine/msg';
+import { playerView } from '../src/engine/view';
+import { attackForecaster } from '../src/engine/forecast';
 import { t, asLang, type Lang, type Params } from '../src/i18n';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -38,6 +40,8 @@ const TRUST_PROXY = process.env.COMMANDER_TRUST_PROXY === '1';
 const COOKIE_SECURE = process.env.COMMANDER_COOKIE_SECURE === '1';
 const NOINDEX = process.env.COMMANDER_NOINDEX === '1';
 const DEBUG_ALLOWED = process.env.COMMANDER_DEBUG === '1';
+const FORECAST_SAMPLES = 200;
+const forecastAt = new Map<number, number>();   // user id -> time of the last forecast request
 const PUBLIC_URL = (process.env.COMMANDER_PUBLIC_URL || '').replace(/\/+$/, '');
 fs.mkdirSync(path.dirname(dbFile), { recursive: true });
 
@@ -384,7 +388,7 @@ async function api(c: Ctx): Promise<unknown> {
     if (inv.status !== 'pending') fail(409, 'srv.inviteStale');
     const g = getGame(inv.game_id);
     if (!g || g.status !== 'running') fail(409, 'srv.gameEnded');
-    if (!d && M === 'GET') return { id: inv.id, game: g!.id, from: nickOf(inv.from_user), state: JSON.parse(g!.state) };
+    if (!d && M === 'GET') return { id: inv.id, game: g!.id, from: nickOf(inv.from_user), state: playerView(JSON.parse(g!.state), 0) };
     if (d === 'decline' && M === 'POST') { q(`UPDATE invites SET status = 'declined' WHERE id = ?`).run(inv.id); return { ok: true }; }
     if (d === 'accept' && M === 'POST') {
       const st = JSON.parse(g!.state) as GameState;
@@ -436,7 +440,7 @@ async function api(c: Ctx): Promise<unknown> {
     const p = requirePlayer(gid, u.id);
     if (!d && M === 'GET') {
       return { id: gid, rev: g.rev, status: g.status, country: p.country, ready: !!p.ready, owner: g.owner === u.id,
-        report: p.report ? JSON.parse(p.report) : null, players: playersView(gid, null, JSON.parse(g.meta), u.id), state: JSON.parse(g.state) };
+        report: p.report ? JSON.parse(p.report) : null, players: playersView(gid, null, JSON.parse(g.meta), u.id), state: playerView(JSON.parse(g.state), p.country) };
     }
     if (d === 'status' && M === 'GET') {
       const meta = JSON.parse(g.meta);
@@ -454,6 +458,19 @@ async function api(c: Ctx): Promise<unknown> {
         : humans > 1 ? { ok: false, error: t('srv.debugSingle', {}, c.lang) } : applyCommand(st, p.country, cmd)));
       saveGame(gid, st, false);
       return { results };
+    }
+    if (d === 'forecast' && M === 'POST') {
+      // Battle forecast needs the whole state (the computer's moves are simulated), so it runs here
+      // and only the percentages go back. One request per player at a time, at most every 250 ms.
+      if (g.status !== 'running') fail(409, 'srv.gameOver');
+      const last = forecastAt.get(u.id) ?? 0;
+      if (Date.now() - last < 250) fail(429, 'srv.busy');
+      forecastAt.set(u.id, Date.now());
+      const st = JSON.parse(g.state) as GameState;
+      const gen = st.generals.find((x) => x.id === Math.trunc(Number(c.body.gid)) && x.owner === p.country);
+      if (!gen || gen.order !== 'attack') fail(400, 'srv.badForecast');
+      const army = Math.max(0, Math.min(Math.trunc(Number(c.body.army)) || 0, 1e9));
+      return attackForecaster(st, gen!.id, army).run(FORECAST_SAMPLES);
     }
     if (d === 'ready' && M === 'POST') {
       if (g.status !== 'running') fail(409, 'srv.gameOver');

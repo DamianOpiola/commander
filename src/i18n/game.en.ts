@@ -68,6 +68,8 @@ export const gameEn: Translation<typeof gamePl> = {
   'srv.unknownOp': 'Unknown operation.',
   'srv.login': 'Please log in.',
   'srv.rateLimit': 'Too many attempts – wait a minute.',
+  'srv.busy': 'The server is still working on the previous request.',
+  'srv.badForecast': 'A forecast needs a commander with an attack order.',
   'srv.inviteOnly': 'For now, accounts can be created only with an invitation. This code is invalid, already used or expired.',
   'srv.badNick': 'Nickname: 3–20 characters, letters, digits, _ or -.',
   'srv.shortPass': 'The password must have at least 6 characters.',
