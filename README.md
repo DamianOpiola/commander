@@ -9,6 +9,8 @@ on a desktop or a phone.
 Commander is a fan-made browser version of the Windows game **“General” (General 4.6)**. See
 [Credits](#credits): it is published with the permission of the original author.
 
+![Yearly report and the operations map](docs/screenshots/report-and-map.png)
+
 ## Features
 
 - Single-player games against computer opponents with three difficulty levels
@@ -18,6 +20,18 @@ Commander is a fan-made browser version of the Windows game **“General” (Gen
 - Accounts with a profile and statistics; games are stored on the server and can be continued on any device
 - Installable as a PWA; layouts for phone, tablet and desktop
 - Polish and English, chosen from the browser's language or switched in the game
+
+## Screenshots
+
+| Army: attack plan with a battle forecast | Science: six research fields |
+|---|---|
+| ![Army tab with an attack plan and the chance of victory](docs/screenshots/army-forecast.png) | ![Science tab with research progress](docs/screenshots/science.png) |
+
+| Phone: operations map | Phone: army |
+|---|---|
+| <img src="docs/screenshots/phone-map.png" alt="Operations map on a phone" width="295"> | <img src="docs/screenshots/phone-army.png" alt="Army tab on a phone" width="295"> |
+
+The map shows only your country and its neighbours; the rest stays dark until you border it.
 
 ## Architecture
 
@@ -31,10 +45,13 @@ deploy/       Caddy, systemd unit, VPS installer, deploy script
 ```
 
 - **One engine, two places.** The same engine module runs on the server, which is authoritative for every
-  game, and in the browser, which uses it for instant previews and forecasts. esbuild bundles it into the
-  server; Vite bundles it into the client.
+  game, and in the browser, which uses it for instant previews of your orders. esbuild bundles it into the
+  server; Vite bundles it into the client. Battle forecasts run on the server, because they need the full
+  state of the game.
 - **Deterministic.** All randomness comes from a seeded linear congruential generator, so a game state plus
   the players' commands always produce the same year. The tests rely on this.
+- **No peeking.** The server sends each player only what their country's intelligence would show: other
+  countries' money, armies and commanders never reach the browser while the game is running.
 - **Small surface.** No runtime dependencies on the server (Node's built-in `node:sqlite` and `node:http`),
   no framework in the client. Sessions use HttpOnly cookies, passwords are hashed with scrypt, and logins
   are rate-limited.
