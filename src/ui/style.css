@@ -706,3 +706,28 @@ button.linkish { background: none; border: 0; padding: 0; min-height: 0; color: 
 button.danger { background: #e05a4a22; border-color: #e05a4a88; color: var(--bad); }
 button.danger:hover:not(:disabled) { background: #e05a4a3a; }
 button.danger:disabled { opacity: .5; cursor: not-allowed; }
+
+/* ---------- top bars: country next to the year, compact lobby bar on phones ---------- */
+.res .r.year .flag { width: 18px; height: 13px; }
+.res .r.year .cname { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: .8rem;
+  color: var(--ink); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 14ch; }
+.res .r.year .lbl { margin-left: 4px; }
+button.lang .code { display: none; }
+.lobby-top .hright { min-width: 0; }
+.lobby-top .hright button.small { gap: 6px; }
+@media (max-width: 1100px) {
+  .lobby-top .hright .tag.nick { display: none; }
+}
+@media (max-width: 860px) {
+  .lobby-top { grid-template-columns: minmax(0, 1fr) auto; }
+  .lobby-nav { grid-column: 1 / -1; grid-row: 2; justify-content: stretch; }
+  .lobby-nav button { flex: 1; }
+  .lobby-top .hright .txt, button.lang .txt { display: none; }
+  button.lang .code { display: inline; font-family: var(--font-display); letter-spacing: .08em; }
+  .lobby-top .hright { gap: 6px; }
+  .lobby-top .hright button.small { min-width: 38px; min-height: 36px; justify-content: center; padding: 4px 8px; }
+}
+@media (max-width: 979px) {
+  .res .r.year { justify-content: flex-start; padding-left: 8px; }
+  .res .r.year .cname { max-width: none; flex: 1 1 auto; }
+}
