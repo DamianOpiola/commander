@@ -82,8 +82,9 @@ async function run(label, ctxOpts) {
   const defBtn = page.locator('.gen').first().getByRole('button', { name: /Obrona/ });
   if (await defBtn.count()) await click(defBtn);
   // battle forecast: give a second general (or the same) an attack order via the facade, then read the widget
-  const fcOk = await page.evaluate(() => { const g = window.__commander.game; const gen = g.state.generals.find((x) => x.owner === g.me.id); const nb = g.neighbours(g.me.id)[0];
-    if (!gen || !nb) return 'skip'; g.me.soldiers = Math.max(g.me.soldiers, 300); g.setOrder(gen.id, 'attack', nb, 200); return 'ok'; });
+  // (through the command queue, so the server knows the order: the forecast is computed there)
+  const fcOk = await page.evaluate(() => { const c = window.__commander, g = c.game; const gen = g.state.generals.find((x) => x.owner === g.me.id); const nb = g.neighbours(g.me.id)[0];
+    if (!gen || !nb || g.barracks() < 50) return 'skip'; return c.cmd({ t: 'order', gid: gen.id, order: 'attack', target: nb, army: Math.min(200, g.barracks()) }).ok ? 'ok' : 'skip'; });
   if (fcOk === 'ok') {
     await page.getByRole('button', { name: 'Świat', exact: true }).click();
     await page.getByRole('button', { name: 'Armia', exact: true }).click();
@@ -92,7 +93,7 @@ async function run(label, ctxOpts) {
     if (!/^\d+%$/.test(pct || '')) { console.log(label, 'forecast pct bad', pct); failures++; }
     const gen = await page.evaluate(() => { const g = window.__commander.game; const x = g.state.generals.find((y) => y.owner === g.me.id); return x.order; });
     if (gen !== 'attack') { console.log(label, 'forecast changed state'); failures++; }
-    await page.evaluate(() => { const g = window.__commander.game; const x = g.state.generals.find((y) => y.owner === g.me.id); g.setOrder(x.id, 'defence'); });
+    await page.evaluate(() => { const c = window.__commander, g = c.game; const x = g.state.generals.find((y) => y.owner === g.me.id); c.cmd({ t: 'order', gid: x.id, order: 'defence' }); });
   } else console.log(label, 'forecast check skipped (no general/neighbour)');
   await endTurn();
   const st = await page.evaluate(() => { const g = window.__commander.game; return { year: g.state.year, me: g.me.name, money: g.me.money, sci: g.me.scientists, gens: g.state.generals.filter((x) => x.owner === g.me.id).length, levels: g.me.sciences.map((s) => s.level) }; });
@@ -112,7 +113,7 @@ async function run(label, ctxOpts) {
   if (!/Raport roczny/.test(rep || '')) { console.log(label, 'report section missing', rep); failures++; }
   // hamburger menu in the header: Save / Rules / Main menu
   await page.locator('header.top').getByRole('button', { name: 'Menu', exact: true }).click();
-  for (const nm of ['Zapisz', 'Zasady', 'Zaproś gracza', 'Moje partie', 'Profil i statystyki', 'Opuść partię']) if (!(await page.locator('.menu-panel').getByRole('menuitem', { name: nm }).isVisible())) { console.log(label, 'menu item missing', nm); failures++; }
+  for (const nm of ['Zapisz', 'Zasady', 'Zaproś', 'Moje partie', 'Profil i statystyki', 'Opuść partię']) if (!(await page.locator('.menu-panel').getByRole('menuitem', { name: nm }).isVisible())) { console.log(label, 'menu item missing', nm); failures++; }
   await page.locator('.menu-panel').getByRole('menuitem', { name: 'Zapisz' }).click();
   if (await page.locator('.menu-panel').isVisible()) { console.log(label, 'menu did not close'); failures++; }
   if (await page.getByRole('heading', { name: 'Kancelaria' }).count()) { console.log(label, 'Kancelaria card still on page'); failures++; }
@@ -123,7 +124,7 @@ async function run(label, ctxOpts) {
   await page.screenshot({ path: `./e2e-${label}-eco.png`, fullPage: false });
   // reload -> continue from save
   await page.evaluate(() => window.__commander.flush());
-  const lsKeys = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('commander')));
+  const lsKeys = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('commander') && k !== 'commander.lang'));
   if (lsKeys.length) { console.log(label, 'game data in localStorage', lsKeys); failures++; }
   await page.reload();
   await page.locator('section#report').waitFor();

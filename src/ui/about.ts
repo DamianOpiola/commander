@@ -61,3 +61,58 @@ Oryginał do pobrania (Windows): ${ext('https://soub.itch.io/general-46', 'soub.
 ${me}
 </div>`;
 }
+
+/** Contact of the person running this server; shown in the privacy notice. */
+export const CONTACT_EMAIL = 'kontakt@opiola.dev';
+/** Data controller as named in the privacy notice (legal name). */
+export const CONTROLLER = 'Damian Opioła';
+
+/** Privacy notice (GDPR information clause). Describes exactly what server/main.ts stores. */
+export function privacyHtml(lang: Lang): string {
+  const mail = `<a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>`;
+  const who = CONTROLLER;
+  if (lang === 'en') return `
+<div class="help about privacy">
+<h2>Privacy</h2>
+<p><b>Controller:</b> ${who}, ${mail}.</p>
+<h3>What is stored</h3>
+<ul>
+<li>your nick and password (only as a salted scrypt hash; nobody can read the password),</li>
+<li>interface settings, your games (moves, reports) and results; your nick and statistics are visible to other players in your profile,</li>
+<li>one login cookie that keeps you signed in for 30 days; it is needed for the game to work and is not used for tracking,</li>
+<li>in your browser: the chosen language (local storage).</li>
+</ul>
+<p>Your IP address is kept only in the server's memory for one minute, to limit login attempts; it is not saved.
+There are no ads, no analytics and no third-party scripts.</p>
+<h3>Why and for how long</h3>
+<p>Data is processed to provide the account and the game (Art. 6(1)(b) GDPR) and to protect the service against
+password guessing (Art. 6(1)(f) GDPR). It is kept until the account is deleted; daily backups are kept for 7 days.
+The server is in Poland; the only other party with access to it is its provider, OVHcloud.</p>
+<h3>Your rights</h3>
+<p>You can delete your account yourself: Profile → Delete account. For access to your data, its correction, restriction
+of processing, a copy of your data, or to object to processing, write to ${mail} from any address and give your nick.
+You may also lodge a complaint with a data protection authority (in Poland: the President of UODO).</p>
+</div>`;
+  return `
+<div class="help about privacy">
+<h2>Prywatność</h2>
+<p><b>Administrator danych:</b> ${who}, ${mail}.</p>
+<h3>Co jest zapisywane</h3>
+<ul>
+<li>nick i hasło (wyłącznie jako skrót scrypt z solą; hasła nie da się odczytać),</li>
+<li>ustawienia interfejsu, Twoje partie (ruchy, raporty) i wyniki; nick i statystyki widzą inni gracze w Twoim profilu,</li>
+<li>jedno ciasteczko logowania, które utrzymuje sesję przez 30 dni; jest niezbędne do działania gry i nie służy do śledzenia,</li>
+<li>w przeglądarce: wybrany język (pamięć lokalna).</li>
+</ul>
+<p>Adres IP jest trzymany tylko w pamięci serwera przez minutę, żeby ograniczyć próby logowania; nie jest zapisywany.
+Nie ma reklam, analityki ani skryptów firm zewnętrznych.</p>
+<h3>Po co i jak długo</h3>
+<p>Dane są przetwarzane, żeby prowadzić konto i grę (art. 6 ust. 1 lit. b RODO) oraz chronić serwis przed
+zgadywaniem haseł (art. 6 ust. 1 lit. f RODO). Przechowuję je do usunięcia konta; codzienne kopie zapasowe są
+trzymane 7 dni. Serwer znajduje się w Polsce; dostęp do niego ma poza mną tylko jego dostawca, OVHcloud.</p>
+<h3>Twoje prawa</h3>
+<p>Konto usuniesz sam: Profil → Usuń konto. O dostęp do danych, ich poprawienie, ograniczenie przetwarzania, kopię danych
+albo sprzeciw poproś, pisząc na ${mail} z dowolnego adresu i podając swój nick.
+Możesz też złożyć skargę do Prezesa Urzędu Ochrony Danych Osobowych.</p>
+</div>`;
+}

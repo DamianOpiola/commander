@@ -8,7 +8,7 @@ import { makeChart, type Series } from './charts';
 import { DEFAULT_COUNTRY, STANDARD_MAPS } from '../engine/data';
 import { makeMap } from './mapview';
 import { helpHtml } from './help';
-import { aboutHtml } from './about';
+import { aboutHtml, privacyHtml } from './about';
 import { icon, type IconName } from './icons';
 import { threatLevel, THREAT_LABEL, type Threat, type ThreatLevel } from './threat';
 import { DEBUG, debugPanel } from './debug';
@@ -843,17 +843,20 @@ function forecastBox(gid: number) {
     clearTimeout(timer);
     const my = ++job;
     if (army <= 0) { pctEl.textContent = '-'; det.textContent = ''; note.textContent = t('fc.empty'); el.className = 'forecast'; return; }
-    timer = window.setTimeout(() => {
-      const fc = game!.forecastAttack(gid, army);
-      const step = () => {
-        if (my !== job || !el.isConnected) return;               // stale (slider moved / re-render)
-        const f = fc.run(10);
-        const done = f.samples >= FORECAST_SAMPLES;
-        paint(f, done);
-        if (!done) setTimeout(step, 0);
-      };
-      step();
-    }, 200);
+    // computed on the server: it needs the whole game, which the browser does not have
+    el.className = 'forecast busy';
+    note.textContent = t('fc.busy', { a: 0, b: FORECAST_SAMPLES });
+    timer = window.setTimeout(async () => {
+      try {
+        await flush();                                            // the server must know the current order first
+        const f = await api.forecast(gameId, gid, army);
+        if (my !== job || !el.isConnected) return;                // stale (slider moved / re-render)
+        paint(f, true);
+      } catch (e) {
+        if (my !== job || !el.isConnected) return;
+        pctEl.textContent = '-'; det.textContent = ''; el.className = 'forecast'; note.textContent = errMsg(e);
+      }
+    }, 300);
   };
   return { el, update };
 }
@@ -1077,7 +1080,11 @@ function showHelp() {
   sheet(h('div', { html: helpHtml(getLang()) }), true);
 }
 function showAbout() {
-  sheet(h('div', { html: aboutHtml(getLang()) }), true);
+  sheet(h('div', {}, h('div', { html: aboutHtml(getLang()) }),
+    h('p', { class: 'muted' }, h('button', { type: 'button', class: 'linkish', onclick: () => showPrivacy() }, t('ui.privacy')))), true);
+}
+function showPrivacy() {
+  sheet(h('div', { html: privacyHtml(getLang()) }), true);
 }
 
 // ------------------------------------------------------------------ podsumowanie partii (koniec gry)
@@ -1267,7 +1274,7 @@ function authScreen(note = '') {
     h('div', { class: 'opt' }, h('label', { for: 'a-pass' }, t('auth.pass')), pass),
     rowPass2, rowCode, msg,
     h('div', { class: 'row' }, submit, sw),
-    h('div', { class: 'row' }, h('button', { type: 'button', class: 'ghost small', onclick: () => showAbout() }, t('auth.about')), langButton())) as HTMLFormElement;
+    h('div', { class: 'row' }, h('button', { type: 'button', class: 'ghost small', onclick: () => showAbout() }, t('auth.about')), h('button', { type: 'button', class: 'ghost small', onclick: () => showPrivacy() }, t('ui.privacy')), langButton())) as HTMLFormElement;
   form.onsubmit = async (e) => {
     e.preventDefault();
     msg.textContent = '';
@@ -1458,7 +1465,30 @@ async function profileScreen(nick?: string) {
           h('div', { class: 'grow' }, h('b', {}, pn(r.country)), h('div', { class: 'hint' }, t('prof.recentInfo', { y: r.year, km: fmt(r.territory), n: r.n }) + (r.humans > 1 ? t('prof.humans', { n: r.humans }) : ''))),
           r.score ? h('span', { class: 'tag' }, t('prof.pts', { n: fmt(r.score) })) : null)))
           : h('p', { class: 'hint' }, t('prof.recentEmpty')))),
-    h('section', { class: 'card flat' }, h('h2', {}, t('prof.other')), h('div', { class: 'row' }, search, h('button', { onclick: () => search.value.trim() && profileScreen(search.value.trim()) }, t('prof.show')))));
+    h('section', { class: 'card flat' }, h('h2', {}, t('prof.other')), h('div', { class: 'row' }, search, h('button', { onclick: () => search.value.trim() && profileScreen(search.value.trim()) }, t('prof.show')))),
+    !nick || nick.toLowerCase() === myNick.toLowerCase()
+      ? h('section', { class: 'card flat danger-zone' }, h('h2', {}, t('del.title')), h('p', { class: 'hint' }, t('del.lead')),
+        h('div', { class: 'row' }, h('button', { class: 'small danger', onclick: () => deleteAccountSheet(pr.nick) }, ic('alert', 15), t('del.button'))))
+      : '');
+}
+/** Account deletion: confirmed by typing the nick. */
+function deleteAccountSheet(nick: string) {
+  const input = h('input', { type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: false, maxlength: 20, 'aria-label': t('del.typeNick', { nick }) }) as HTMLInputElement;
+  const err = h('p', { class: 'bad', hidden: true });
+  const go = h('button', { class: 'danger', disabled: true, onclick: async () => {
+    go.disabled = true;
+    try {
+      await api.deleteAccount(input.value);
+      close(); myNick = ''; prefsCache = {}; authScreen(); toast(t('del.done'));
+    } catch (e) { err.textContent = errMsg(e); err.hidden = false; go.disabled = false; }
+  } }, ic('alert', 16), t('del.confirm')) as HTMLButtonElement;
+  input.oninput = () => { go.disabled = input.value.trim().toLowerCase() !== nick.toLowerCase(); };
+  const close = sheet(h('div', { class: 'stack' },
+    h('h2', {}, t('del.title')),
+    h('p', {}, t('del.what')),
+    h('label', { class: 'stack' }, h('span', {}, t('del.typeNick', { nick })), input),
+    err, h('div', { class: 'row' }, go)));
+  setTimeout(() => input.focus(), 50);
 }
 function rankOf(p: Profile) {
   const pts = p.won * 3 + p.draw + Math.floor(p.battlesWon / 10) + p.destroyed;

@@ -20,3 +20,4 @@ playwright-report/
 .vscode/
 .idea/
 *.swp
+e2e-*.png

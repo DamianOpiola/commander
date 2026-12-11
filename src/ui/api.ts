@@ -1,6 +1,7 @@
 // Thin client for the Commander server API (JSON over fetch, session cookie set by the server).
 import type { GameState, GameSettings } from '../engine/types';
 import type { Command, CmdResult, Snapshot } from '../engine/commands';
+import type { AttackForecast } from '../engine/forecast';
 import { t, getLang } from '../i18n';
 
 export class ApiError extends Error { constructor(public code: number, msg: string) { super(msg); } }
@@ -40,6 +41,7 @@ export const api = {
   register: (nick: string, password: string, code = '') => call<{ nick: string }>('POST', '/api/register', { nick, password, code }),
   login: (nick: string, password: string) => call<{ nick: string }>('POST', '/api/login', { nick, password }),
   logout: () => call<{ ok: true }>('POST', '/api/logout', {}),
+  deleteAccount: (confirm: string) => call<{ ok: true }>('POST', '/api/account/delete', { confirm }),
   savePrefs: (prefs: Partial<GameSettings>) => call<{ ok: true }>('POST', '/api/prefs', { prefs }),
   profile: (nick?: string) => call<Profile>('GET', nick ? `/api/profile/${encodeURIComponent(nick)}` : '/api/profile'),
   games: () => call<GameListItem[]>('GET', '/api/games'),
@@ -47,6 +49,7 @@ export const api = {
   game: (id: number) => call<GameFull>('GET', `/api/games/${id}`),
   status: (id: number) => call<GameStatus>('GET', `/api/games/${id}/status`),
   cmds: (id: number, cmds: Command[]) => call<{ results: CmdResult[] }>('POST', `/api/games/${id}/cmd`, { cmds }),
+  forecast: (id: number, gid: number, army: number) => call<AttackForecast>('POST', `/api/games/${id}/forecast`, { gid, army }),
   ready: (id: number, ready = true) => call<{ processed: boolean; rev: number }>('POST', `/api/games/${id}/ready`, { ready }),
   invite: (id: number, nick: string) => call<{ ok: true; nick: string }>('POST', `/api/games/${id}/invite`, { nick }),
   leave: (id: number) => call<{ ok: true }>('POST', `/api/games/${id}/leave`, {}),

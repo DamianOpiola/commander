@@ -697,3 +697,12 @@ main.summary { max-width: 1400px; padding-bottom: 60px; }
 .counters.endc { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 @media (max-width: 640px) { .counters.endc { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .chron { max-height: 520px; }
+
+/* text-like button (e.g. "Privacy" under the About sheet) */
+button.linkish { background: none; border: 0; padding: 0; min-height: 0; color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font: inherit; }
+
+/* account deletion */
+.danger-zone { border-color: #e05a4a55; }
+button.danger { background: #e05a4a22; border-color: #e05a4a88; color: var(--bad); }
+button.danger:hover:not(:disabled) { background: #e05a4a3a; }
+button.danger:disabled { opacity: .5; cursor: not-allowed; }

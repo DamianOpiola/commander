@@ -97,7 +97,7 @@ check((await A.page.evaluate(() => window.__commander.gameId)) === gid2, 'A: ope
 const B = await newPage({ ...devices['Pixel 7'] });
 await register(B.page, NB);
 
-await openMenu(A.page, 'Zaproś gracza');
+await openMenu(A.page, 'Zaproś');
 await A.page.getByLabel('Nick').fill('nikt_taki_' + tag);
 await A.page.getByRole('button', { name: 'Wyślij zaproszenie' }).click();
 check(await A.page.locator('.overlay').getByText(/Nie ma gracza/).waitFor({ timeout: 5000 }).then(() => true, () => false), 'A: inviting an unknown nick shows an error');

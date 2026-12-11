@@ -115,9 +115,9 @@ export interface GameState {
   countries: Country[];          // index 0 unused (null-like placeholder)
   generals: General[];
   nextGeneralId: number;
-  maxGenerals: number;           // DAT_005e8b6d
-  genBorderBonus: number;        // DAT_005e8b6e
-  sciCostStep: number;           // DAT_0056805c
+  maxGenerals: number;           // commanders a country may have
+  genBorderBonus: number;        // commanders allowed beyond the number of borders
+  sciCostStep: number;           // growth of a science level's cost
   messages: Message[];           // messages of the last processed turn
   battles: BattleReport[];       // battles of the last processed turn
   stats: StatPoint[][];          // per country

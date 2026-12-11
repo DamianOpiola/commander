@@ -78,6 +78,36 @@ r = await B('POST', `/api/games/${g1.id}/ready`, {});
 ok(r.processed === true, 'B ready -> turn processed for both');
 st = await A('GET', `/api/games/${g1.id}/status`);
 ok(st.year === 3 && st.players.every((p) => !p.ready), 'year 3, ready flags reset');
+
+// each player sees only what their intelligence would: no foreign army, economy, commanders or random state
+{
+  const va = await A('GET', `/api/games/${g1.id}`), vb = await B('GET', `/api/games/${g1.id}`);
+  const others = (v) => v.state.countries.filter((c) => c && c.id !== v.country);
+  ok(others(va).every((c) => c.soldiers === 0 && c.money === 0 && c.scientists === 0), 'A sees no foreign soldiers, money or scientists');
+  ok(others(vb).every((c) => c.soldiers === 0 && c.money === 0), 'B sees no foreign soldiers or money');
+  ok(va.state.generals.every((x) => x.owner === va.country && x.deathAge === 0), 'A gets only own commanders, without death age');
+  ok(va.state.rng.seed === 0 && vb.state.rng.seed === 0, 'random generator state is not sent');
+  ok(va.state.messages.every((m) => m.country === va.country || m.country === 0), 'A gets only own report lines');
+}
+// battle forecast runs on the server (game 2, A alone)
+{
+  let v = await A('GET', `/api/games/${g2.id}`);
+  await A('POST', `/api/games/${g2.id}/cmd`, { cmds: [{ t: 'debug', country: { ...v.state.countries[v.state.settings.humanCountry], money: 1e7, soldiers: 3000 }, generals: [] },
+    { t: 'hireGen', p: { age: 30, skill: 20, wit: 4, speed: 3 } }] });
+  v = await A('GET', `/api/games/${g2.id}`);
+  const gen = v.state.generals[0];
+  const nbs = v.state.countries.filter((c) => c && c.id !== v.country && c.alive && c.peasants > 0).map((c) => c.id);
+  let fc = await A('POST', `/api/games/${g2.id}/forecast`, { gid: gen?.id, army: 1000 });
+  ok(fc.code === 400, 'forecast without an attack order -> 400');
+  const target = nbs[0];
+  r = await A('POST', `/api/games/${g2.id}/cmd`, { cmds: [{ t: 'order', gid: gen.id, order: 'attack', target, army: 2000 }] });
+  ok(r.results?.[0]?.ok, 'attack order set');
+  await new Promise((res) => setTimeout(res, 300));
+  fc = await A('POST', `/api/games/${g2.id}/forecast`, { gid: gen.id, army: 2000 });
+  ok(fc.samples === 200 && fc.win + fc.lose + fc.draw > 0.99, `forecast from the server: ${Math.round(fc.win * 100)}% win`);
+  ok((await A('POST', `/api/games/${g2.id}/forecast`, { gid: gen.id, army: 2000 })).code === 429, 'forecast requests are rate limited');
+  ok((await B('POST', `/api/games/${g2.id}/forecast`, { gid: gen.id, army: 2000 })).code === 404, 'B cannot forecast in A game');
+}
 // game list for B, profile
 const lb = await B('GET', '/api/games');
 ok(lb.length === 1 && lb[0].players.length === 2, 'B lists 1 game with 2 players');
@@ -95,5 +125,29 @@ ok((await A('POST', `/api/games/${g1.id}/ready`, {})).processed === true, 'A alo
 // logout
 await A('POST', '/api/logout', {});
 ok((await A('GET', '/api/me')).code === 401, 'logout');
+// account deletion: C plays alone and in D's game, then deletes the account
+{
+  const C = client(), D = client();
+  const nC = 'cyd' + Date.now() % 100000, nD = 'dan' + Date.now() % 100000;
+  await C('POST', '/api/register', { nick: nC, password: 'tajne789' });
+  await D('POST', '/api/register', { nick: nD, password: 'tajne012' });
+  const solo = await C('POST', '/api/games', { settings: { nCountries: 5, mapSize: 50 }, seed: 5, country: 1 });
+  const shared = await D('POST', '/api/games', { settings: { nCountries: 5, mapSize: 50 }, seed: 6, country: 1 });
+  await D('POST', `/api/games/${shared.id}/invite`, { nick: nC });
+  const inv = (await C('GET', '/api/invites'))[0];
+  const free = (await C('GET', `/api/invites/${inv.id}`)).state.countries.find((c) => c && c.alive && !c.human).id;
+  ok((await C('POST', `/api/invites/${inv.id}/accept`, { country: free })).game === shared.id, 'C joins D game');
+  ok((await C('POST', '/api/account/delete', { confirm: 'zly-nick' })).code === 400, 'delete with a wrong nick -> 400');
+  ok((await C('GET', '/api/me')).nick === nC, 'account still there after a wrong confirmation');
+  ok((await C('POST', '/api/account/delete', { confirm: nC.toUpperCase() })).ok, 'delete with own nick (any case)');
+  ok((await C('GET', '/api/me')).code === 401, 'session gone after deletion');
+  ok((await X('POST', '/api/login', { nick: nC, password: 'tajne789' })).code === 401, 'cannot log in to a deleted account');
+  ok((await D('GET', `/api/profile/${nC}`)).code === 404, 'deleted profile is gone');
+  const sv = await D('GET', `/api/games/${shared.id}`);
+  ok(!sv.state.countries[free].human && sv.players.length === 1, 'D game goes on, the computer took over C country');
+  ok((await D('POST', `/api/games/${shared.id}/ready`, {})).processed === true, 'D alone -> turns run');
+  ok((await D('GET', `/api/games/${solo.id}`)).code === 404, 'C solo game removed');
+  ok((await C('POST', '/api/register', { nick: nC, password: 'nowe-haslo' })).code === 200, 'the nick is free again');
+}
 console.log(fails ? `API FAILED (${fails})` : 'API OK');
 process.exit(fails ? 1 : 0);
