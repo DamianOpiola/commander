@@ -5,7 +5,7 @@ import type { Lang } from '../i18n';
 
 /** Who made this web version. Lines are shown only when filled in. */
 export const PORT_AUTHOR = { name: 'Damian Opiola', url: 'https://opiola.dev' };
-export const SOURCE_URL = '';
+export const SOURCE_URL = 'https://github.com/DamianOpiola/commander';
 
 const ext = (href: string, text = href) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${text}</a>`;
 
