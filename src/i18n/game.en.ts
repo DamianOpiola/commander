@@ -69,6 +69,7 @@ export const gameEn: Translation<typeof gamePl> = {
   'srv.unknownOp': 'Unknown operation.',
   'srv.login': 'Please log in.',
   'srv.rateLimit': 'Too many attempts – wait a minute.',
+  'srv.signupLimit': 'Too many new accounts from this network – try again in an hour.',
   'srv.busy': 'The server is still working on the previous request.',
   'srv.confirmNick': 'Type your nick exactly to confirm.',
   'srv.badForecast': 'A forecast needs a commander with an attack order.',
