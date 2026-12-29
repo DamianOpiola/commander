@@ -10,6 +10,7 @@
 //   COMMANDER_TRUST_PROXY   1 = behind a reverse proxy (Caddy): client IP from X-Forwarded-For
 //   COMMANDER_COOKIE_SECURE 1 = session cookie only over HTTPS
 //   COMMANDER_NOINDEX       1 = ask search engines not to index the site (before the public launch)
+//   COMMANDER_SIGNUP_LIMIT  new accounts per IP per hour (default 5)
 //   COMMANDER_DEBUG         1 = allow the test panel ("debug" command, single-player games only); off by default
 //   COMMANDER_PUBLIC_URL    e.g. https://commander.example.dev, used to print invitation links
 import http from 'node:http';
@@ -39,6 +40,7 @@ const REGISTRATION: 'open' | 'invite' = process.env.COMMANDER_REGISTRATION === '
 const TRUST_PROXY = process.env.COMMANDER_TRUST_PROXY === '1';
 const COOKIE_SECURE = process.env.COMMANDER_COOKIE_SECURE === '1';
 const NOINDEX = process.env.COMMANDER_NOINDEX === '1';
+const SIGNUP_LIMIT = Math.max(1, Number(process.env.COMMANDER_SIGNUP_LIMIT) || 5);
 const DEBUG_ALLOWED = process.env.COMMANDER_DEBUG === '1';
 const FORECAST_SAMPLES = 200;
 const forecastAt = new Map<number, number>();   // user id -> time of the last forecast request
@@ -105,6 +107,13 @@ function limited(ip: string) {
   const t = now(), a = (attempts.get(ip) || []).filter((x) => t - x < 60e3);
   a.push(t); attempts.set(ip, a);
   return a.length > 10;
+}
+// open registration: at most SIGNUP_LIMIT new accounts per IP per hour (only successful sign-ups count)
+const signups = new Map<string, number[]>();
+const recentSignups = (ip: string) => (signups.get(ip) || []).filter((x) => now() - x < 3600e3);
+function noteSignup(ip: string) {
+  const a = recentSignups(ip); a.push(now()); signups.set(ip, a);
+  if (signups.size > 10000) for (const [k] of signups) { if (!recentSignups(k).length) signups.delete(k); }
 }
 
 // ------------------------------------------------------------------ sign-up codes (invitation-only registration)
@@ -362,6 +371,7 @@ async function api(c: Ctx): Promise<unknown> {
     const nick = String(c.body.nick ?? '').trim(), pass = String(c.body.password ?? '');
     const invite = REGISTRATION === 'invite' ? findSignupCode(String(c.body.code ?? '').trim()) : null;
     if (REGISTRATION === 'invite' && !invite) fail(403, 'srv.inviteOnly');
+    if (recentSignups(c.ip).length >= SIGNUP_LIMIT) fail(429, 'srv.signupLimit');
     if (!NICK_RE.test(nick)) fail(400, 'srv.badNick');
     if (pass.length < 6 || pass.length > 200) fail(400, 'srv.shortPass');
     if (q('SELECT 1 FROM users WHERE nick = ?').get(nick)) fail(409, 'srv.nickTaken');
@@ -374,6 +384,7 @@ async function api(c: Ctx): Promise<unknown> {
       }
       db.exec('COMMIT');
     } catch (e) { db.exec('ROLLBACK'); throw e; }
+    noteSignup(c.ip);
     newSession(c.res, uid);
     return { nick };
   }
@@ -555,13 +566,18 @@ async function api(c: Ctx): Promise<unknown> {
 // ------------------------------------------------------------------ static files
 const types: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml',
-  '.json': 'application/json', '.png': 'image/png', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8',
+  '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8',
 };
 function serveStatic(req: http.IncomingMessage, res: http.ServerResponse, url: string) {
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405).end(); return; }
   if (url === '/robots.txt') {
     res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-cache' });
-    res.end(NOINDEX ? 'User-agent: *\nDisallow: /\n' : 'User-agent: *\nAllow: /\n');
+    res.end(NOINDEX ? 'User-agent: *\nDisallow: /\n' : `User-agent: *\nAllow: /\n${PUBLIC_URL ? `Sitemap: ${PUBLIC_URL}/sitemap.xml\n` : ''}`);
+    return;
+  }
+  if (url === '/sitemap.xml' && PUBLIC_URL && !NOINDEX) {
+    res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'no-cache' });
+    res.end(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${PUBLIC_URL}/</loc></url></urlset>\n`);
     return;
   }
   let file = path.normalize(path.join(root, url));

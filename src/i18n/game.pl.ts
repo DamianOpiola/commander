@@ -74,6 +74,7 @@ export const gamePl = {
   'srv.unknownOp': 'Nieznana operacja.',
   'srv.login': 'Zaloguj się.',
   'srv.rateLimit': 'Za dużo prób – odczekaj minutę.',
+  'srv.signupLimit': 'Za dużo nowych kont z tej sieci – spróbuj ponownie za godzinę.',
   'srv.busy': 'Serwer jeszcze liczy poprzednie zapytanie.',
   'srv.confirmNick': 'Wpisz dokładnie swój nick, żeby potwierdzić.',
   'srv.badForecast': 'Prognoza wymaga dowódcy z rozkazem ataku.',
